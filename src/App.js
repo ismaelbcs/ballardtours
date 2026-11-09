@@ -2223,7 +2223,7 @@ export default function App() {
   };
 
 
-  const procesarConfirmacion = (e) => {
+  const procesarConfirmacion = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
 
     // RASTREADORES PARA LA CONSOLA
@@ -2235,82 +2235,54 @@ export default function App() {
     const nombreCliente = datosCliente.clienteNombre || datosCliente.nombre || 'Pasajero';
     const apellidosCliente = datosCliente.clienteApellidos || datosCliente.apellidos || '';
     const emailCliente = datosCliente.clienteEmail || datosCliente.email;
-    // Si se aplicó un código de promoción, enviar WhatsApp silencioso al OPC/Chofer usando Meta API
 
-    if (appliedPromo) {
-
-
-      // 👇 PEGAR AQUÍ EL NUEVO REGISTRO 👇
-      // Guardamos en Firebase que este usuario ya usó este código para bloquearlo en el futuro
-      // 👇 PEGAR AQUÍ EL NUEVO REGISTRO 👇
-      // 👇 PEGAR AQUÍ EL NUEVO REGISTRO 👇
-      if (appliedPromo && appliedPromo.codigo && appliedPromo.codigo !== "DESCUENTO_AGENCIA" && currentUser) {
-        const emailUsuario = String(currentUser.email || currentUser.correo || "").trim().toLowerCase();
-        const codigoLimpio = String(appliedPromo.codigo).trim().toUpperCase();
-        const historialRef = collection(db, "cupones_usados");
-
-        addDoc(historialRef, {
-          correo: emailUsuario,
-          codigo: codigoLimpio
-        })
-          .then(() => console.log("✅ Código registrado como usado por:", emailUsuario))
-          .catch(err => console.error("❌ Error al registrar el código como usado:", err));
-
-      }
-      // 👆 HASTA AQUÍ 👆
-    }
     setProcesandoPago(true);
-    // 👇 AQUÍ ESTÁ LA MAGIA: Quitamos el "async" y reordenamos
 
-    setTimeout(async () => {
-      setProcesandoPago(false);
+    const nuevoNumConfirmacion = Math.random().toString(36).substr(2, 8).toUpperCase();
+    setNumConfirmacionGlobal(nuevoNumConfirmacion);
+    setCorreoAdminEnviado(false);
 
-      const nuevoNumConfirmacion = Math.random().toString(36).substr(2, 8).toUpperCase();
-      setNumConfirmacionGlobal(nuevoNumConfirmacion);
-      setCorreoAdminEnviado(false);
+    try {
+      console.log("Preparando datos de correos para Firebase...");
+      const promesasCorreos = [];
 
-      // 1️⃣ ¡EL TRUCO! Avanzamos de paso INMEDIATAMENTE para no trabar al cliente
-      avanzarPaso();
+      // ==========================================
+      // CORREO 1 (PRIORIDAD): PARA LA EMPRESA (ADMIN)
+      // ==========================================
+      let indexAdmin = 1;
+      for (const item of carrito) {
+        const docIdAdmin = `${nuevoNumConfirmacion}_admin_${indexAdmin}`;
+        promesasCorreos.push(
+          setDoc(doc(db, "correos", docIdAdmin), {
+            to: "reservationballard@gmail.com",
+            message: {
+              subject: `🚨 SERVICIO: ${item.titulo} - ${nombreCliente} ${apellidosCliente} (${nuevoNumConfirmacion})`.trim(),
+              html: generarHtmlCorreoAdmin(item, datosCliente, nuevoNumConfirmacion)
+            }
+          })
+        );
+        indexAdmin++;
+      }
 
-      try {
-        console.log("Preparando datos de correos para Firebase...");
-
-        // ==========================================
-
-        // CORREO 1: PARA EL CLIENTE
-
-        // ==========================================
-
-        let indexCliente = 1;
-        for (const item of carrito) {
-          const docIdCliente = `${nuevoNumConfirmacion}_cliente_${indexCliente}`;
-          await setDoc(doc(db, "correos", docIdCliente), {
+      // ==========================================
+      // CORREO 2: PARA EL CLIENTE
+      // ==========================================
+      let indexCliente = 1;
+      for (const item of carrito) {
+        const docIdCliente = `${nuevoNumConfirmacion}_cliente_${indexCliente}`;
+        promesasCorreos.push(
+          setDoc(doc(db, "correos", docIdCliente), {
             to: emailCliente || "reservationballard@gmail.com",
             message: {
               subject: `Confirmación de Reserva: ${item.titulo} - Ballard Tours`,
               html: generarHtmlCorreoCliente(item, datosCliente, nuevoNumConfirmacion)
             }
-          });
-          indexCliente++;
-        }
-        // ==========================================
+          })
+        );
+        indexCliente++;
+      }
 
-        // CORREO 2: PARA LA EMPRESA
-
-        // ==========================================
-        let indexAdmin = 1;
-        for (const item of carrito) {
-          const docIdAdmin = `${nuevoNumConfirmacion}_admin_${indexAdmin}`;
-          await setDoc(doc(db, "correos", docIdAdmin), {
-            to: "reservationballard@gmail.com",
-            message: {
-              subject: `🚨 SERVICIO: ${item.titulo} - ${nombreCliente} (${nuevoNumConfirmacion})`,
-              html: generarHtmlCorreoAdmin(item, datosCliente, nuevoNumConfirmacion)
-            }
-          });
-
-          indexAdmin++;
-        }
+      await Promise.allSettled(promesasCorreos);
 
         // ==========================================
         // CORREO 3: PARA EL CHOFER (SI USÓ CÓDIGO)
@@ -2473,8 +2445,10 @@ export default function App() {
 
       } catch (error) {
         console.error("❌ Error al registrar los correos en Firebase:", error);
+      } finally {
+        setProcesandoPago(false);
+        avanzarPaso();
       }
-    }, 500);
   };
 
 
@@ -6787,9 +6761,11 @@ export default function App() {
 
                 <p className="text-gray-400 uppercase font-bold text-[10px] tracking-widest">Pasajero</p>
 
-                <p className="font-bold text-gray-900 text-lg">{datosCliente.nombre}</p>
+                <p className="font-bold text-gray-900 text-lg">{`${datosCliente.clienteNombre || ''} ${datosCliente.clienteApellidos || ''}`.trim() || datosCliente.nombre}</p>
 
-                <p className="text-gray-600">{datosCliente.email}</p>
+                <p className="text-gray-600">{datosCliente.clienteEmail || datosCliente.email}</p>
+
+                {datosCliente.clienteTelefono && <p className="text-gray-500 text-sm">{datosCliente.clienteTelefono}</p>}
 
               </div>
 
@@ -6797,9 +6773,9 @@ export default function App() {
 
                 <p className="text-gray-400 uppercase font-bold text-[10px] tracking-widest">Detalles</p>
 
-                <p className="font-bold text-gray-900">{reserva.pasajeros} Personas</p>
+                <p className="font-bold text-gray-900">{carrito[0]?.config?.pasajeros || reserva.pasajeros} Personas</p>
 
-                <p className="text-gray-600">{reserva.fechaLlegada}</p>
+                <p className="text-gray-600">{carrito[0]?.config?.fechaLlegada || reserva.fechaLlegada}</p>
 
               </div>
 
@@ -6817,13 +6793,26 @@ export default function App() {
 
                   style={{ layout: "vertical", shape: "rect" }}
 
+                  forceReRender={[carritoTotal, datosCliente, carrito]}
+
                   createOrder={(data, actions) => {
+                    const resumenServicios = carrito.map(i => `${i.titulo} (${i.subtitulo || ''})`).join(' + ');
+                    const infoVueloFecha = carrito.map(i => {
+                      const f = i.config?.fechaLlegada || i.config?.fechaTour || '';
+                      const v = i.flightInfo?.vueloLlegada || i.flightInfo?.vueloSalida || '';
+                      const h = i.flightInfo?.horaLlegada || i.flightInfo?.horaPickUp || '';
+                      return `${f} ${v} ${h}`.trim();
+                    }).join(', ');
+                    const descPayPal = `${resumenServicios} | Tel:${datosCliente.clienteTelefono || 'N/A'}`.slice(0, 127);
+                    const customPayPal = `${datosCliente.clienteNombre || ''} ${datosCliente.clienteApellidos || ''} | ${infoVueloFecha}`.trim().slice(0, 127);
 
                     return actions.order.create({
 
                       purchase_units: [
 
                         {
+                          description: descPayPal,
+                          custom_id: customPayPal,
 
                           amount: {
 
@@ -6843,11 +6832,10 @@ export default function App() {
 
                   onApprove={(data, actions) => {
 
-                    return actions.order.capture().then((details) => {
+                    return actions.order.capture().then(async (details) => {
 
-                      // Cuando el pago sea exitoso, detonamos tu función de confirmación
-
-                      procesarConfirmacion();
+                      // Cuando el pago sea exitoso, esperamos a que se guarden los correos antes de avanzar
+                      await procesarConfirmacion();
 
                     });
 
