@@ -339,19 +339,19 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
 
   const extrasList = [];
 
-  if (item.config?.carSeat > 0) extrasList.push(`${item.config.carSeat}x Silla de Auto (Car Seat)`);
+  if (Number(item.config?.carSeat || item.detalles?.extras?.carSeat || 0) > 0) extrasList.push(`${item.config?.carSeat || item.detalles?.extras?.carSeat}x Silla de Auto (Car Seat)`);
 
-  if (item.config?.babySeat > 0) extrasList.push(`${item.config.babySeat}x Silla de Bebé (Baby Seat)`);
+  if (Number(item.config?.babySeat || item.detalles?.extras?.babySeat || 0) > 0) extrasList.push(`${item.config?.babySeat || item.detalles?.extras?.babySeat}x Silla de Bebé (Baby Seat)`);
 
-  if (item.config?.boosterSeat > 0) extrasList.push(`${item.config.boosterSeat}x Asiento Elevador (Booster)`);
+  if (Number(item.config?.boosterSeat || item.detalles?.extras?.boosterSeat || 0) > 0) extrasList.push(`${item.config?.boosterSeat || item.detalles?.extras?.boosterSeat}x Asiento Elevador (Booster)`);
 
-  if (item.config?.shoppingStop) extrasList.push(`🛒 Parada de Compras (Shopping Stop)`);
+  if (item.config?.shoppingStop || item.config?.paradaCompras || item.detalles?.extras?.shoppingStop || item.detalles?.extras?.paradaCompras) extrasList.push(`🛒 Parada de Compras (Shopping Stop) (+$30 USD)`);
 
-  if (item.config?.rosas) extrasList.push(`🌹 Rosas`);
+  if (item.config?.rosas || item.detalles?.extras?.rosas) extrasList.push(`🌹 Rosas (+$50 USD)`);
 
-  if (item.config?.vino) extrasList.push(`🍷 Botella de Vino`);
+  if (item.config?.vino || item.detalles?.extras?.vino) extrasList.push(`🍷 Botella de Vino (+$70 USD)`);
 
-  if (item.config?.vinoEspumoso) extrasList.push(`🥂 Vino Espumoso`);
+  if (item.config?.vinoEspumoso || item.detalles?.extras?.vinoEspumoso) extrasList.push(`🥂 Vino Espumoso (+$70 USD)`);
 
 
 
@@ -659,6 +659,15 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
 
   const pickup = item.flightInfo?.horaPickUp || item.extrasEspeciales?.cenaHora || item.extrasEspeciales?.hotelHora || item.extrasEspeciales?.golfHora || item.extrasEspeciales?.nightlifeHora || item.config?.hhHora || 'N/A';
 
+  const extrasCliente = [];
+  if (Number(item.config?.carSeat || item.detalles?.extras?.carSeat || 0) > 0) extrasCliente.push(`${item.config?.carSeat || item.detalles?.extras?.carSeat}x Car Seat (Silla de Auto)`);
+  if (Number(item.config?.babySeat || item.detalles?.extras?.babySeat || 0) > 0) extrasCliente.push(`${item.config?.babySeat || item.detalles?.extras?.babySeat}x Baby Seat (Silla de Bebé)`);
+  if (Number(item.config?.boosterSeat || item.detalles?.extras?.boosterSeat || 0) > 0) extrasCliente.push(`${item.config?.boosterSeat || item.detalles?.extras?.boosterSeat}x Booster Seat (Asiento Elevador)`);
+  if (item.config?.shoppingStop || item.config?.paradaCompras || item.detalles?.extras?.shoppingStop || item.detalles?.extras?.paradaCompras) extrasCliente.push(`🛒 Parada de Compras (Shopping Stop) (+$30 USD)`);
+  if (item.config?.rosas || item.detalles?.extras?.rosas) extrasCliente.push(`🌹 Rosas (+$50 USD)`);
+  if (item.config?.vino || item.detalles?.extras?.vino) extrasCliente.push(`🍷 Botella de Vino (+$70 USD)`);
+  if (item.config?.vinoEspumoso || item.detalles?.extras?.vinoEspumoso) extrasCliente.push(`🥂 Vino Espumoso (+$70 USD)`);
+
 
 
   // --- LÓGICA DEL ENCABEZADO VISUAL ---
@@ -772,6 +781,11 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
                 <td style="padding: 10px 0; font-size: 14px; font-weight: 600; color: #1e293b; width: 60%; text-align: right;">${pasajeros}</td>
 
               </tr>
+              ${extrasCliente.length > 0 ? `
+              <tr style="border-bottom: 1px solid #f8fafc;">
+                <td style="padding: 10px 0; font-size: 14px; color: #047857; font-weight: 700; width: 40%; vertical-align: top;">Extras Incluidos:</td>
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #047857; width: 60%; text-align: right;">${extrasCliente.map(ex => `+ ${ex}`).join('<br/>')}</td>
+              </tr>` : ''}
 
               <tr style="border-bottom: 1px solid #f8fafc;">
 
@@ -10459,6 +10473,7 @@ export default function App() {
 
                           <div className="bg-gray-50 p-8 rounded-3xl border border-gray-200">
 
+                            <h3 className="text-xl
                             <h3 className="text-xl font-bold text-gray-900 mb-4 uppercase tracking-wider">The Encounter Step-by-Step</h3>
 
                             <p className="text-sm text-gray-700 leading-relaxed">
