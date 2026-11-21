@@ -2102,7 +2102,10 @@ export default function App() {
 
 
 
-  const agregarAlCombo = () => {
+  const agregarAlCombo = (overrideReserva = null) => {
+    const r = (overrideReserva && !overrideReserva.nativeEvent && typeof overrideReserva === 'object')
+      ? { ...reserva, ...overrideReserva }
+      : reserva;
 
     let titulo = "";
 
@@ -2110,37 +2113,42 @@ export default function App() {
 
 
 
-    if (reserva.tipoEspecial) {
+    if (r.tipoEspecial) {
 
-      if (reserva.tipoEspecial === 'cena') { titulo = "Traslado Cena"; subtitulo = `${reserva.cenaRestaurante} (${cenaPax} pax)`; }
+      if (r.tipoEspecial === 'cena') { titulo = "Traslado Cena"; subtitulo = `${r.cenaRestaurante || cenaRestauranteNombre} (${cenaPax} pax)`; }
 
-      else if (reserva.tipoEspecial === 'hotel-hotel') { titulo = "Traslado Hoteles"; subtitulo = `${hotelOrigen?.split('|')[0]} → ${hotelDestino === 'sjc' ? 'S.J.C.' : hotelDestino === 'csl' ? 'C.S.L.' : 'Corredor'}`; }
+      else if (r.tipoEspecial === 'hotel-hotel') { titulo = "Traslado Hoteles"; subtitulo = `${hotelOrigen?.split('|')[0]} → ${hotelNombre || (hotelDestino === 'sjc' ? 'S.J.C.' : hotelDestino === 'csl' ? 'C.S.L.' : 'Corredor')}`; }
 
-      else if (reserva.tipoEspecial === 'golf') { titulo = "Traslado Golf"; subtitulo = `${reserva.golfNombre} (${golfPax} pax)`; }
+      else if (r.tipoEspecial === 'golf') { titulo = "Traslado Golf"; subtitulo = `${r.golfNombre || golfNombre} (${golfPax} pax)`; }
 
-      else if (reserva.tipoEspecial === 'nightlife') { titulo = "Traslado Nightlife"; subtitulo = `${reserva.nightlifeLugarNombre} (${nightlifePax} pax)`; }
+      else if (r.tipoEspecial === 'nightlife') { titulo = "Traslado Nightlife"; subtitulo = `${r.nightlifeLugarNombre || nightlifeLugarNombre} (${nightlifePax} pax)`; }
 
     } else if (servicioSeleccionado === 'tours') {
 
-      const tr = tours.find(t => t.id === reserva.tourId);
+      const tr = tours.find(t => t.id === r.tourId);
 
       titulo = tr.nombre[lang];
 
-      subtitulo = `${reserva.pasajeros} pax - ${reserva.fechaLlegada}`;
+      subtitulo = `${r.pasajeros} pax - ${r.fechaLlegada}`;
 
     } else {
 
       titulo = t.services[servicioSeleccionado];
 
-      const hotelName = hoteles.find(h => h.id === parseInt(reserva.hotelId) || h.nombre === reserva.hotelId)?.nombre || reserva.hotelId;
+      const hotelName = hoteles.find(h => h.id === parseInt(r.hotelId) || h.nombre === r.hotelId)?.nombre || r.hotelId;
 
-      const vehiculoName = VEHICULOS.find(v => v.id === reserva.vehiculo)?.nombre;
+      const vehiculoName = VEHICULOS.find(v => v.id === r.vehiculo)?.nombre;
 
       subtitulo = `${hotelName} - ${vehiculoName}`;
 
     }
 
-
+    const precioTotalItem = r.tipoEspecial
+      ? ((currentUser?.role === 'agency' ? r.precioBaseEspecial * 0.8 : (appliedPromo ? r.precioBaseEspecial * 0.9 : r.precioBaseEspecial)) || detallesPrecio.total)
+      : detallesPrecio.total;
+    const precioBaseItem = r.tipoEspecial
+      ? (r.precioBaseEspecial || detallesPrecio.precioBase)
+      : detallesPrecio.precioBase;
 
     const newItem = {
 
@@ -2148,17 +2156,17 @@ export default function App() {
 
       servicio: servicioSeleccionado,
 
-      tipoEspecial: reserva.tipoEspecial,
+      tipoEspecial: r.tipoEspecial,
 
       titulo,
 
       subtitulo,
 
-      precio: detallesPrecio.total,
+      precio: precioTotalItem,
 
-      precioBase: detallesPrecio.precioBase,
+      precioBase: precioBaseItem,
 
-      config: { ...reserva },
+      config: { ...r },
 
       extrasEspeciales: {
 
@@ -3075,8 +3083,16 @@ export default function App() {
                         <div className="flex-1">
                           <h4 className="font-bold text-gray-900 leading-tight pr-8">{item.titulo}</h4>
                           <p className="text-xs text-gray-500 mt-1">{item.subtitulo}</p>
-                          {item.config.shoppingStop && (
-                            <p className="text-[10px] font-semibold text-blue-600 mt-2 bg-blue-50 inline-block px-2 py-0.5 rounded-full">+ Shopping Stop</p>
+                          {(item.config?.carSeat > 0 || item.config?.babySeat > 0 || item.config?.boosterSeat > 0 || item.config?.shoppingStop || item.config?.paradaCompras || item.config?.rosas || item.config?.vino || item.config?.vinoEspumoso) && (
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {item.config?.carSeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.carSeat}x Car Seat</span>}
+                              {item.config?.babySeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.babySeat}x Baby Seat</span>}
+                              {item.config?.boosterSeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.boosterSeat}x Booster Seat</span>}
+                              {(item.config?.shoppingStop || item.config?.paradaCompras) && <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">+ Shopping Stop (+$30 USD)</span>}
+                              {item.config?.rosas && <span className="text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-full">+ 🌹 Rosas</span>}
+                              {item.config?.vino && <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">+ 🍷 Vino</span>}
+                              {item.config?.vinoEspumoso && <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">+ 🥂 Vino Espumoso</span>}
+                            </div>
                           )}
                           <div className="mt-3 flex items-center justify-between">
                             <p className="font-extrabold text-blue-900">${item.precio.toFixed(2)}</p>
@@ -5590,8 +5606,9 @@ export default function App() {
                               <button
                                 disabled={!cenaOrigen || !cenaDestino || !cenaRestauranteNombre || !cenaHora || !cenaHoraReserva || !cenaHoraRegreso || calculoHorasCena.error}
                                 onClick={() => {
-                                  setReserva(prev => ({ ...prev, tipoEspecial: 'cena', precioBaseEspecial: granTotalCena, cenaRestaurante: cenaRestauranteNombre, cenaOrigen, cenaPax, cenaHora, cenaHoraReserva, cenaHoraRegreso }));
-                                  setTimeout(agregarAlCombo, 50);
+                                  const nueva = { ...reserva, tipoEspecial: 'cena', precioBaseEspecial: granTotalCena, cenaRestaurante: cenaRestauranteNombre, cenaOrigen, cenaPax, cenaHora, cenaHoraReserva, cenaHoraRegreso };
+                                  setReserva(nueva);
+                                  agregarAlCombo(nueva);
                                 }}
                                 className="w-full md:w-auto px-8 py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold transition flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
                                 <Plus size={20} className="mr-2" /> Añadir a mi Combo
@@ -5873,9 +5890,9 @@ export default function App() {
 
                                 onClick={() => {
 
-                                  setReserva(prev => ({ ...prev, tipoEspecial: 'hotel-hotel', precioBaseEspecial: totalPrecioHotel + (reserva.shoppingStop ? 30 : 0), hhOrigen: hotelOrigen, hhDestino: hotelDestino, hhPax: hotelPax, hhHora: hotelHora }));
-
-                                  setTimeout(agregarAlCombo, 50);
+                                  const nueva = { ...reserva, tipoEspecial: 'hotel-hotel', precioBaseEspecial: totalPrecioHotel + (reserva.shoppingStop ? 30 : 0), hhOrigen: hotelOrigen, hhDestino: hotelDestino, hhPax: hotelPax, hhHora: hotelHora };
+                                  setReserva(nueva);
+                                  agregarAlCombo(nueva);
 
                                 }}
 
@@ -6134,9 +6151,9 @@ export default function App() {
 
                                 onClick={() => {
 
-                                  setReserva(prev => ({ ...prev, tipoEspecial: 'golf', precioBaseEspecial: totalPrecioGolf, golfOrigen, golfDestino, golfPax, golfNombre, golfHora, golfHoraReserva, golfHoraRegreso }));
-
-                                  setTimeout(agregarAlCombo, 50);
+                                  const nueva = { ...reserva, tipoEspecial: 'golf', precioBaseEspecial: totalPrecioGolf, golfOrigen, golfDestino, golfPax, golfNombre, golfHora, golfHoraReserva, golfHoraRegreso };
+                                  setReserva(nueva);
+                                  agregarAlCombo(nueva);
 
                                 }}
 
@@ -6398,9 +6415,9 @@ export default function App() {
 
                                 onClick={() => {
 
-                                  setReserva(prev => ({ ...prev, tipoEspecial: 'nightlife', precioBaseEspecial: totalPrecioNightlife, nightlifeLugarNombre: nightlifeLugarNombre, nightlifeOrigen, nightlifePax, nightlifeHora, nightlifeHoraReserva, nightlifeHoraRegreso }));
-
-                                  setTimeout(agregarAlCombo, 50);
+                                  const nueva = { ...reserva, tipoEspecial: 'nightlife', precioBaseEspecial: totalPrecioNightlife, nightlifeLugarNombre: nightlifeLugarNombre, nightlifeOrigen, nightlifePax, nightlifeHora, nightlifeHoraReserva, nightlifeHoraRegreso };
+                                  setReserva(nueva);
+                                  agregarAlCombo(nueva);
 
                                 }}
 
@@ -6541,6 +6558,17 @@ export default function App() {
                 </div>
 
                 <p className="text-xs text-gray-400">{item.subtitulo}</p>
+                {(item.config?.carSeat > 0 || item.config?.babySeat > 0 || item.config?.boosterSeat > 0 || item.config?.shoppingStop || item.config?.paradaCompras || item.config?.rosas || item.config?.vino || item.config?.vinoEspumoso) && (
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {item.config?.carSeat > 0 && <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/70 border border-emerald-800 px-2 py-0.5 rounded">+ {item.config.carSeat}x Car Seat</span>}
+                    {item.config?.babySeat > 0 && <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/70 border border-emerald-800 px-2 py-0.5 rounded">+ {item.config.babySeat}x Baby Seat</span>}
+                    {item.config?.boosterSeat > 0 && <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/70 border border-emerald-800 px-2 py-0.5 rounded">+ {item.config.boosterSeat}x Booster Seat</span>}
+                    {(item.config?.shoppingStop || item.config?.paradaCompras) && <span className="text-[10px] font-bold text-blue-300 bg-blue-950/70 border border-blue-800 px-2 py-0.5 rounded">+ Shopping Stop (+$30 USD)</span>}
+                    {item.config?.rosas && <span className="text-[10px] font-bold text-pink-300 bg-pink-950/70 border border-pink-800 px-2 py-0.5 rounded">+ 🌹 Rosas</span>}
+                    {item.config?.vino && <span className="text-[10px] font-bold text-purple-300 bg-purple-950/70 border border-purple-800 px-2 py-0.5 rounded">+ 🍷 Vino</span>}
+                    {item.config?.vinoEspumoso && <span className="text-[10px] font-bold text-amber-300 bg-amber-950/70 border border-amber-800 px-2 py-0.5 rounded">+ 🥂 Vino Espumoso</span>}
+                  </div>
+                )}
 
               </div>
 
