@@ -10501,7 +10501,6 @@ export default function App() {
 
                           <div className="bg-gray-50 p-8 rounded-3xl border border-gray-200">
 
-                            <h3 className="text-xl
                             <h3 className="text-xl font-bold text-gray-900 mb-4 uppercase tracking-wider">The Encounter Step-by-Step</h3>
 
                             <p className="text-sm text-gray-700 leading-relaxed">
