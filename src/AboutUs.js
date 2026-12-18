@@ -15,6 +15,7 @@ import {
   CheckCircle,
   MapPin
 } from 'lucide-react';
+import { HeroReviewsBadge } from './HeroReviewsBadge';
 
 export default function AboutUs({ lang = 'es' }) {
   // Asegurarnos de que la página cargue desde arriba
@@ -205,6 +206,7 @@ export default function AboutUs({ lang = 'es' }) {
           <h1 className="text-4xl md:text-6xl font-black mb-6 tracking-tight drop-shadow-md">
             {t.title}
           </h1>
+          <HeroReviewsBadge lang={lang} />
           <p className="text-xl md:text-2xl text-blue-100 font-medium max-w-2xl mx-auto italic drop-shadow-sm">
             "{t.motto1}"
           </p>
@@ -333,7 +335,7 @@ export default function AboutUs({ lang = 'es' }) {
               </p>
               <div className="text-sm text-gray-300 space-y-3">
                 <p>Los Cabos, Baja California Sur, Mexico</p>
-                <p className="font-bold text-white text-lg">Phone: +52 624 139 3497</p>
+                <p className="font-bold text-white text-lg">Phone: +52 612 194 3286</p>
                 <p>Email: <a href="mailto:reservationballard@gmail.com" className="text-blue-400 hover:underline">reservationballard@gmail.com</a></p>
               </div>
             </div>

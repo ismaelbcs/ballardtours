@@ -29,3 +29,7 @@ service_account.json
 google-key.json
 indexing-history.json
 daily-indexing.log
+
+# Legacy nested repo folder
+/mi-pagina/
+

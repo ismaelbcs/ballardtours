@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 
 import Footer from './Footer';
 
@@ -16,6 +16,20 @@ import ToursPage from './ToursPage'; // <--- AGREGAR ESTO
 
 import PoliticasCancelacion from './PoliticasCancelacion';
 
+import {
+  LuxurySuvPage,
+  GroupVanPage,
+  DinnerTransfersPage,
+  GolfTransfersPage,
+  HotelToHotelPage,
+  NightlifeTransfersPage,
+  FaqsPage,
+  PrivacyPolicyPage,
+  RestaurantSeoPage
+} from './SpecialServicesPages';
+
+import { YachtCharterPage } from './YachtsPages';
+
 import { hotelesSEO } from './datosHoteles';
 
 import { BrowserRouter as Router, Routes, useLocation, Route, useNavigate } from 'react-router-dom';
@@ -30,7 +44,12 @@ import { collection, addDoc, query, where, getDocs, setDoc, doc } from "firebase
 
 import { db } from './firebase';
 
+import { sendEmail } from './utils/sendEmail';
+
+import { getNextReservationNumber } from './utils/reservationCounter';
+
 import { FAQSection } from './FAQSection';
+import { HeroReviewsBadge } from './HeroReviewsBadge';
 
 import { PayPalScriptProvider, PayPalButtons } from "@paypal/react-paypal-js";
 
@@ -70,25 +89,78 @@ import { Drawer } from 'vaul';
 
 import { Toaster, toast } from 'sonner';
 
-const allDestinationsRoutes = catalogoHoteles.map(hotel => {
-  const existing = landingPagesSEO.find(h => h.nombre === hotel.nombre);
-  if (existing) {
-    return {
-      ...existing,
-      imagen: existing.image ? `/${existing.image}` : `/suburban-airport-los-cabos-ballard-sjd.webp`
-    };
+const allDestinationsRoutes = (() => {
+  const routesMap = new Map();
+
+  // 1. Primero registramos todos los hoteles de catalogoHoteles (485)
+  catalogoHoteles.forEach(hotel => {
+    const existing = landingPagesSEO.find(h => h.nombre === hotel.nombre);
+    if (existing) {
+      routesMap.set(existing.slug, {
+        ...existing,
+        imagen: existing.image ? `/${existing.image}` : `/suburban-airport-los-cabos-ballard-sjd.webp`
+      });
+    } else {
+      const slug = `sjd-to-${hotel.nombre.toLowerCase().replace(/[^a-z0-9áéíóúüñ]+/gi, '-')}`;
+      routesMap.set(slug, {
+        ...hotel,
+        slug,
+        imagen: `/suburban-airport-los-cabos-ballard-sjd.webp`,
+        desc: 'a wonderful place to stay',
+        tiempo: hotel.zona === 1 ? '20-25 min' : hotel.zona === 2 ? '35-45 min' : hotel.zona === 3 ? '45-55 min' : '60-70 min',
+        dist: hotel.zona === 1 ? '15 km' : hotel.zona === 2 ? '25 km' : hotel.zona === 3 ? '40 km' : '50 km',
+        zonaText: (zonasData.find(z => z.id === hotel.zona) || {}).nombre || 'Los Cabos'
+      });
+    }
+  });
+
+  // 2. Agregamos los 53+ hoteles adicionales de landingPagesSEO que no estaban en catalogoHoteles
+  landingPagesSEO.forEach(item => {
+    if (item && item.slug && !routesMap.has(item.slug)) {
+      routesMap.set(item.slug, {
+        ...item,
+        imagen: item.image ? `/${item.image}` : `/suburban-airport-los-cabos-ballard-sjd.webp`,
+        desc: item.desc || 'a wonderful luxury resort in Los Cabos',
+        tiempo: item.tiempo || (item.zona === 1 ? '20-25 min' : item.zona === 2 ? '35-45 min' : item.zona === 3 ? '45-55 min' : '60-70 min'),
+        dist: item.dist || (item.zona === 1 ? '15 km' : item.zona === 2 ? '25 km' : item.zona === 3 ? '40 km' : '50 km'),
+        zonaText: item.zonaText || (zonasData.find(z => z.id === item.zona) || {}).nombre || 'Los Cabos'
+      });
+    }
+  });
+
+  // 3. Aseguramos la ruta sjd-to-four-seasons enlazada en páginas internas
+  if (!routesMap.has('sjd-to-four-seasons')) {
+    routesMap.set('sjd-to-four-seasons', {
+      id: 'h-four-seasons-cabo',
+      nombre: 'Four Seasons Resort Los Cabos',
+      zona: 2,
+      slug: 'sjd-to-four-seasons',
+      imagen: '/suburban-airport-los-cabos-ballard-sjd.webp',
+      desc: 'an ultra-luxury beachfront resort in Los Cabos',
+      tiempo: '35-40 min',
+      dist: '32 km',
+      zonaText: 'Corredor Turístico'
+    });
   }
-  
-  return {
-    ...hotel,
-    slug: `sjd-to-${hotel.nombre.toLowerCase().replace(/[^a-z0-9áéíóúüñ]+/gi, '-')}`,
-    imagen: `/suburban-airport-los-cabos-ballard-sjd.webp`,
-    desc: 'a wonderful place to stay',
-    tiempo: hotel.zona === 1 ? '20-25 min' : hotel.zona === 2 ? '35-45 min' : hotel.zona === 3 ? '45-55 min' : '60-70 min',
-    dist: hotel.zona === 1 ? '15 km' : hotel.zona === 2 ? '25 km' : hotel.zona === 3 ? '40 km' : '50 km',
-    zonaText: (zonasData.find(z => z.id === hotel.zona) || {}).nombre || 'Los Cabos'
-  };
-});
+
+  return Array.from(routesMap.values());
+})();
+
+const allToursLandingRoutes = (() => {
+  const list = [...toursLandingPages];
+  const aliases = [
+    { from: 'clear-boat-tour-cabo-arch', alias: 'clear-boat-tour-cabo-san-lucas-arch' },
+    { from: 'espiritu-santo-island-tour-from-la-paz', alias: 'espiritu-santo-island-tour-from-cabo' },
+    { from: 'san-jose-del-cabo-art-walk-tour', alias: 'san-jose-del-cabo-art-walk' }
+  ];
+  aliases.forEach(({ from, alias }) => {
+    const base = toursLandingPages.find(t => t.slug === from);
+    if (base && !list.some(t => t.slug === alias)) {
+      list.push({ ...base, slug: alias, canonicalSlug: base.slug });
+    }
+  });
+  return list;
+})();
 
 
 
@@ -131,6 +203,13 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
   // 2. Extraer datos generales
 
   const pasajeros = item.config?.pasajeros || item.extrasEspeciales?.cenaPax || item.extrasEspeciales?.hotelPax || item.extrasEspeciales?.golfPax || item.extrasEspeciales?.nightlifePax || item.config?.hhPax || 'N/A';
+
+  const fechaLlegadaItem = item.config?.fechaLlegada || item.config?.fechaTour || datosCliente.fechaLlegadaEstancia || '';
+  const fechaSalidaItem = item.config?.fechaSalida || datosCliente.fechaSalidaEstancia || '';
+  const fechaActividadItem = item.config?.fechaActividad || ((item.servicio === 'tours' || item.tipoEspecial) ? (item.config?.fechaLlegada || item.config?.fechaTour || '') : '');
+
+  const fechaLlegadaFinal = fechaLlegadaItem || 'No especificada';
+  const fechaSalidaFinal = fechaSalidaItem || 'No especificada';
 
 
 
@@ -269,19 +348,19 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
 
   const extrasList = [];
 
-  if (item.config?.carSeat > 0) extrasList.push(`${item.config.carSeat}x Silla de Auto (Car Seat)`);
+  if (Number(item.config?.carSeat || item.detalles?.extras?.carSeat || 0) > 0) extrasList.push(`${item.config?.carSeat || item.detalles?.extras?.carSeat}x Silla de Auto (Car Seat)`);
 
-  if (item.config?.babySeat > 0) extrasList.push(`${item.config.babySeat}x Silla de Bebé (Baby Seat)`);
+  if (Number(item.config?.babySeat || item.detalles?.extras?.babySeat || 0) > 0) extrasList.push(`${item.config?.babySeat || item.detalles?.extras?.babySeat}x Silla de Bebé (Baby Seat)`);
 
-  if (item.config?.boosterSeat > 0) extrasList.push(`${item.config.boosterSeat}x Asiento Elevador (Booster)`);
+  if (Number(item.config?.boosterSeat || item.detalles?.extras?.boosterSeat || 0) > 0) extrasList.push(`${item.config?.boosterSeat || item.detalles?.extras?.boosterSeat}x Asiento Elevador (Booster)`);
 
-  if (item.config?.shoppingStop) extrasList.push(`🛒 Parada de Compras (Shopping Stop)`);
+  if (item.config?.shoppingStop || item.config?.paradaCompras || item.detalles?.extras?.shoppingStop || item.detalles?.extras?.paradaCompras) extrasList.push(`🛒 Parada de Compras (Shopping Stop) (+$30 USD)`);
 
-  if (item.config?.rosas) extrasList.push(`🌹 Rosas`);
+  if (item.config?.rosas || item.detalles?.extras?.rosas) extrasList.push(`🌹 Rosas (+$50 USD)`);
 
-  if (item.config?.vino) extrasList.push(`🍷 Botella de Vino`);
+  if (item.config?.vino || item.detalles?.extras?.vino) extrasList.push(`🍷 Botella de Vino (+$70 USD)`);
 
-  if (item.config?.vinoEspumoso) extrasList.push(`🥂 Vino Espumoso`);
+  if (item.config?.vinoEspumoso || item.detalles?.extras?.vinoEspumoso) extrasList.push(`🥂 Vino Espumoso (+$70 USD)`);
 
 
 
@@ -311,9 +390,31 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
 
 
 
-  // D) PASAJEROS TOTALES
+  // D) FECHAS DEL CLIENTE Y PASAJEROS TOTALES
 
   logisticaHtml += `
+
+    <tr style="border-bottom: 1px solid #f8fafc; background-color: #eff6ff;">
+
+      <td style="padding: 10px 8px; font-size: 14px; color: #1e3a8a; font-weight: 700; width: 40%; vertical-align: top;">🛬 Fecha de Llegada Cliente:</td>
+
+      <td style="padding: 10px 8px; font-size: 14px; font-weight: 800; color: #1e3a8a; width: 60%; vertical-align: top; text-align: right;">${fechaLlegadaFinal}</td>
+
+    </tr>
+
+    <tr style="border-bottom: 1px solid #f8fafc; background-color: #fff7ed;">
+
+      <td style="padding: 10px 8px; font-size: 14px; color: #c2410c; font-weight: 700; width: 40%; vertical-align: top;">🛫 Fecha de Salida Cliente:</td>
+
+      <td style="padding: 10px 8px; font-size: 14px; font-weight: 800; color: #c2410c; width: 60%; vertical-align: top; text-align: right;">${fechaSalidaFinal}</td>
+
+    </tr>
+
+    ${fechaActividadItem ? `
+    <tr style="border-bottom: 1px solid #f8fafc;">
+      <td style="padding: 10px 0; font-size: 14px; color: #047857; font-weight: 700; width: 40%; vertical-align: top;">📅 Fecha de la Actividad / Servicio:</td>
+      <td style="padding: 10px 0; font-size: 14px; font-weight: 800; color: #047857; width: 60%; vertical-align: top; text-align: right;">${fechaActividadItem}</td>
+    </tr>` : ''}
 
     <tr style="border-bottom: 1px solid #f8fafc;">
 
@@ -399,11 +500,13 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
 
         <div style="background-color: #1e3a8a; padding: 35px 30px; text-align: center; color: #ffffff;">
 
-          <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">Notificación de Web</span>
+          <span style="display: inline-block; background-color: #fbbf24; color: #0f172a; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">🌐 RESERVA PÁGINA: BALLARD TOURS</span>
 
-          <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">¡Nuevo Servicio Recibido!</h1>
+          <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">¡Nuevo Servicio Recibido! (#${numConfirmacion})</h1>
 
           <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 15px;">${item.titulo || 'N/A'}</p>
+
+          <p style="margin: 6px 0 0 0; font-size: 12px; color: #bfdbfe; font-weight: 600;">Sitio Web Oficial: www.ballardtours.com</p>
 
         </div>
 
@@ -419,11 +522,19 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
 
             <tbody>
 
+              <tr style="border-bottom: 1px solid #f8fafc; background-color: #fef9c3;">
+
+                <td style="padding: 10px 8px; font-size: 14px; color: #854d0e; font-weight: 700; width: 40%; vertical-align: top;">Página de Origen:</td>
+
+                <td style="padding: 10px 8px; font-size: 14px; font-weight: 900; color: #854d0e; width: 60%; vertical-align: top; text-align: right;">BALLARD TOURS (www.ballardtours.com)</td>
+
+              </tr>
+
               <tr style="border-bottom: 1px solid #f8fafc;">
 
-                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%; vertical-align: top;">N° de Confirmación:</td>
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%; vertical-align: top;">N° de Reserva / Confirmación:</td>
 
-                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #1e3a8a; width: 60%; vertical-align: top; text-align: right;">${numConfirmacion}</td>
+                <td style="padding: 10px 0; font-size: 16px; font-weight: 900; color: #1e3a8a; width: 60%; vertical-align: top; text-align: right;">#${numConfirmacion}</td>
 
               </tr>
 
@@ -470,6 +581,16 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
                 <td style="padding: 10px 0; font-size: 14px; font-weight: 500; color: #1e293b; width: 60%; vertical-align: top; text-align: right;">${correoCliente}</td>
 
               </tr>
+              ${datosCliente.paypalPayerEmail && datosCliente.paypalPayerEmail !== correoCliente ? `
+              <tr style="border-bottom: 1px solid #f8fafc;">
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%; vertical-align: top;">Correo PayPal:</td>
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 600; color: #2563eb; width: 60%; vertical-align: top; text-align: right;">${datosCliente.paypalPayerEmail}</td>
+              </tr>` : ''}
+              ${datosCliente.paypalOrderId ? `
+              <tr style="border-bottom: 1px solid #f8fafc;">
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%; vertical-align: top;">ID Transacción PayPal:</td>
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 800; color: #059669; width: 60%; vertical-align: top; text-align: right;">${datosCliente.paypalOrderId}</td>
+              </tr>` : ''}
 
             </tbody>
 
@@ -579,6 +700,19 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
 
   const pickup = item.flightInfo?.horaPickUp || item.extrasEspeciales?.cenaHora || item.extrasEspeciales?.hotelHora || item.extrasEspeciales?.golfHora || item.extrasEspeciales?.nightlifeHora || item.config?.hhHora || 'N/A';
 
+  const fechaLlegadaCliente = item.config?.fechaLlegada || item.config?.fechaTour || datosCliente.fechaLlegadaEstancia || 'No especificada';
+  const fechaSalidaCliente = item.config?.fechaSalida || datosCliente.fechaSalidaEstancia || 'No especificada';
+  const fechaActividadCliente = item.config?.fechaActividad || ((item.servicio === 'tours' || item.tipoEspecial) ? (item.config?.fechaLlegada || item.config?.fechaTour || '') : '');
+
+  const extrasCliente = [];
+  if (Number(item.config?.carSeat || item.detalles?.extras?.carSeat || 0) > 0) extrasCliente.push(`${item.config?.carSeat || item.detalles?.extras?.carSeat}x Car Seat (Silla de Auto)`);
+  if (Number(item.config?.babySeat || item.detalles?.extras?.babySeat || 0) > 0) extrasCliente.push(`${item.config?.babySeat || item.detalles?.extras?.babySeat}x Baby Seat (Silla de Bebé)`);
+  if (Number(item.config?.boosterSeat || item.detalles?.extras?.boosterSeat || 0) > 0) extrasCliente.push(`${item.config?.boosterSeat || item.detalles?.extras?.boosterSeat}x Booster Seat (Asiento Elevador)`);
+  if (item.config?.shoppingStop || item.config?.paradaCompras || item.detalles?.extras?.shoppingStop || item.detalles?.extras?.paradaCompras) extrasCliente.push(`🛒 Parada de Compras (Shopping Stop) (+$30 USD)`);
+  if (item.config?.rosas || item.detalles?.extras?.rosas) extrasCliente.push(`🌹 Rosas (+$50 USD)`);
+  if (item.config?.vino || item.detalles?.extras?.vino) extrasCliente.push(`🍷 Botella de Vino (+$70 USD)`);
+  if (item.config?.vinoEspumoso || item.detalles?.extras?.vinoEspumoso) extrasCliente.push(`🥂 Vino Espumoso (+$70 USD)`);
+
 
 
   // --- LÓGICA DEL ENCABEZADO VISUAL ---
@@ -647,7 +781,7 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
 
         <div style="${bgStyle} padding: 40px 30px; text-align: center; color: #ffffff;">
 
-          <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">Confirmación Oficial</span><br/>
+          <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">Confirmación Oficial · BALLARD TOURS</span><br/>
 
           ${headerText}
 
@@ -671,9 +805,17 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
 
               <tr style="border-bottom: 1px solid #f8fafc;">
 
-                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">N° de Confirmación:</td>
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">Sitio Oficial:</td>
 
-                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #1e3a8a; width: 60%; text-align: right;">${numConfirmacion}</td>
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 800; color: #1e3a8a; width: 60%; text-align: right;">BALLARD TOURS (www.ballardtours.com)</td>
+
+              </tr>
+
+              <tr style="border-bottom: 1px solid #f8fafc;">
+
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">N° de Reserva:</td>
+
+                <td style="padding: 10px 0; font-size: 16px; font-weight: 900; color: #1e3a8a; width: 60%; text-align: right;">#${numConfirmacion}</td>
 
               </tr>
 
@@ -687,11 +829,38 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
 
               <tr style="border-bottom: 1px solid #f8fafc;">
 
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">Fecha de Llegada:</td>
+
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #1e293b; width: 60%; text-align: right;">${fechaLlegadaCliente}</td>
+
+              </tr>
+
+              <tr style="border-bottom: 1px solid #f8fafc;">
+
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">Fecha de Salida:</td>
+
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #1e293b; width: 60%; text-align: right;">${fechaSalidaCliente}</td>
+
+              </tr>
+
+              ${fechaActividadCliente ? `
+              <tr style="border-bottom: 1px solid #f8fafc;">
+                <td style="padding: 10px 0; font-size: 14px; color: #047857; font-weight: 700; width: 40%;">Fecha de Actividad / Servicio:</td>
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 800; color: #047857; width: 60%; text-align: right;">${fechaActividadCliente}</td>
+              </tr>` : ''}
+
+              <tr style="border-bottom: 1px solid #f8fafc;">
+
                 <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">Pasajeros:</td>
 
                 <td style="padding: 10px 0; font-size: 14px; font-weight: 600; color: #1e293b; width: 60%; text-align: right;">${pasajeros}</td>
 
               </tr>
+              ${extrasCliente.length > 0 ? `
+              <tr style="border-bottom: 1px solid #f8fafc;">
+                <td style="padding: 10px 0; font-size: 14px; color: #047857; font-weight: 700; width: 40%; vertical-align: top;">Extras Incluidos:</td>
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #047857; width: 60%; text-align: right;">${extrasCliente.map(ex => `+ ${ex}`).join('<br/>')}</td>
+              </tr>` : ''}
 
               <tr style="border-bottom: 1px solid #f8fafc;">
 
@@ -801,11 +970,11 @@ const generarHtmlModificacionAdmin = (idModificar, datosModificar, costoDiferenc
 
         <div style="background-color: #ea580c; padding: 35px 30px; text-align: center; color: #ffffff;">
 
-          <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">Alerta de Actualización</span>
+          <span style="display: inline-block; background-color: #fbbf24; color: #0f172a; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">🌐 BALLARD TOURS · Alerta de Actualización</span>
 
           <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">El Cliente Modificó su Reserva</h1>
 
-          <p style="margin: 5px 0 0 0; font-weight: 900; font-size: 18px; tracking-widest">${idModificar}</p>
+          <p style="margin: 5px 0 0 0; font-weight: 900; font-size: 18px; tracking-widest">#${idModificar}</p>
 
         </div>
 
@@ -924,16 +1093,16 @@ const HelpBookingWidget = ({ lang }) => {
         </p>
 
         <a 
-          href="sms:+526241393497" 
+          href="sms:+526121943286" 
           onClick={(e) => {
             e.preventDefault();
-            navigator.clipboard.writeText('+526241393497');
+            navigator.clipboard.writeText('+526121943286');
             toast.success(lang === 'es' ? 'Número copiado al portapapeles' : 'Number copied to clipboard');
           }}
           title={lang === 'es' ? 'Haz clic para copiar el número' : 'Click to copy number'}
           className="text-blue-600 font-bold text-lg hover:underline cursor-pointer block"
         >
-          +52 624 139 3497
+          +52 612 194 3286
         </a>
 
       </div>
@@ -1150,13 +1319,21 @@ const HotelSidebarWidget = ({ hotel, lang, reserva, setReserva, zonas, hoteles, 
 
             <div>
 
-              <label className="block text-[9px] font-black text-blue-900 uppercase tracking-widest mb-1.5">{lang === 'es' ? 'Llegada' : 'Arrival Date'}</label>
+              <label className="block text-[9px] font-black text-blue-900 uppercase tracking-widest mb-1.5">{lang === 'es' ? 'Fecha Llegada' : 'Arrival Date'}</label>
 
               <input type="date" name="fechaLlegada" value={reserva.fechaLlegada || ''} onChange={handleChange} className="w-full bg-white border-2 border-gray-100 focus:border-blue-900 rounded-lg px-3 py-2 outline-none text-gray-800 font-bold text-xs transition-colors" />
 
             </div>
 
             <div>
+
+              <label className="block text-[9px] font-black text-blue-900 uppercase tracking-widest mb-1.5">{lang === 'es' ? 'Fecha Salida' : 'Departure Date'}</label>
+
+              <input type="date" name="fechaSalida" value={reserva.fechaSalida || ''} onChange={handleChange} className="w-full bg-white border-2 border-gray-100 focus:border-blue-900 rounded-lg px-3 py-2 outline-none text-gray-800 font-bold text-xs transition-colors" />
+
+            </div>
+
+            <div className="col-span-2">
 
               <label className="block text-[9px] font-black text-blue-900 uppercase tracking-widest mb-1.5">{lang === 'es' ? 'Pasajeros' : 'Passengers'}</label>
 
@@ -1306,19 +1483,35 @@ export default function App() {
 
   const { pathname } = useLocation();
 
+  const [lang, setLang] = useState(() => {
+    if (typeof window !== 'undefined' && /^\/en(\/|$)/i.test(window.location.pathname)) {
+      return 'en';
+    }
+    return 'es';
+  });
 
-
-  // 👇 2. Efecto global: Cada vez que cambie la URL, la pantalla se va hasta arriba
-
+  // 👇 2. Efecto global: Cada vez que cambie la URL, normaliza prefijos /en o /es y sube el scroll
   useEffect(() => {
-
+    const langMatch = pathname.match(/^\/(en|es)(\/.*|$)/i);
+    if (langMatch) {
+      const targetLang = langMatch[1].toLowerCase();
+      setLang(targetLang);
+      let restPath = langMatch[2] || '/';
+      if (restPath === '/transfers') restPath = '/transportation';
+      if (restPath === '/fleet') restPath = '/flotas';
+      navigate(restPath, { replace: true });
+      return;
+    }
+    if (pathname === '/transfers') {
+      navigate('/transportation', { replace: true });
+      return;
+    }
+    if (pathname === '/fleet') {
+      navigate('/flotas', { replace: true });
+      return;
+    }
     window.scrollTo(0, 0);
-
-  }, [pathname]);
-
-
-
-  const [lang, setLang] = useState('es');
+  }, [pathname, navigate]);
 
   const t = translations[lang];
 
@@ -1422,6 +1615,8 @@ export default function App() {
 
     clienteNombre: '', clienteApellidos: '', clienteTelefono: '', clienteEmail: '',
 
+    fechaLlegadaEstancia: '', fechaSalidaEstancia: '',
+
     paymentMethod: 'cash'
 
   });
@@ -1455,8 +1650,6 @@ export default function App() {
   const [busquedaHotel, setBusquedaHotel] = useState('');
 
   const [procesandoPago, setProcesandoPago] = useState(false);
-
-  const [correoAdminEnviado, setCorreoAdminEnviado] = useState(false);
 
   const [numConfirmacionGlobal, setNumConfirmacionGlobal] = useState('');
 
@@ -1556,7 +1749,7 @@ export default function App() {
 
     hotelId: '', zonaId: '', pasajeros: 1, vehiculo: 'suburban', tourId: '',
 
-    fechaLlegada: '', fechaSalida: '', participantes: [{ nombre: '', apellido: '', edad: '' }],
+    fechaLlegada: '', fechaSalida: '', fechaActividad: '', participantes: [{ nombre: '', apellido: '', edad: '' }],
 
     carSeat: 0, babySeat: 0, boosterSeat: 0, shoppingStop: false,
 
@@ -1578,7 +1771,7 @@ export default function App() {
 
       hotelId: '', zonaId: '', pasajeros: 1, vehiculo: 'suburban', tourId: '',
 
-      fechaLlegada: '', fechaSalida: '', participantes: [{ nombre: '', apellido: '', edad: '' }],
+      fechaLlegada: '', fechaSalida: '', fechaActividad: '', participantes: [{ nombre: '', apellido: '', edad: '' }],
 
       carSeat: 0, babySeat: 0, boosterSeat: 0, shoppingStop: false,
 
@@ -1994,7 +2187,10 @@ export default function App() {
 
 
 
-  const agregarAlCombo = () => {
+  const agregarAlCombo = (overrideReserva = null) => {
+    const r = (overrideReserva && !overrideReserva.nativeEvent && typeof overrideReserva === 'object')
+      ? { ...reserva, ...overrideReserva }
+      : reserva;
 
     let titulo = "";
 
@@ -2002,37 +2198,42 @@ export default function App() {
 
 
 
-    if (reserva.tipoEspecial) {
+    if (r.tipoEspecial) {
 
-      if (reserva.tipoEspecial === 'cena') { titulo = "Traslado Cena"; subtitulo = `${reserva.cenaRestaurante} (${cenaPax} pax)`; }
+      if (r.tipoEspecial === 'cena') { titulo = "Traslado Cena"; subtitulo = `${r.cenaRestaurante || cenaRestauranteNombre} (${cenaPax} pax)`; }
 
-      else if (reserva.tipoEspecial === 'hotel-hotel') { titulo = "Traslado Hoteles"; subtitulo = `${hotelOrigen?.split('|')[0]} → ${hotelDestino === 'sjc' ? 'S.J.C.' : hotelDestino === 'csl' ? 'C.S.L.' : 'Corredor'}`; }
+      else if (r.tipoEspecial === 'hotel-hotel') { titulo = "Traslado Hoteles"; subtitulo = `${hotelOrigen?.split('|')[0]} → ${hotelNombre || (hotelDestino === 'sjc' ? 'S.J.C.' : hotelDestino === 'csl' ? 'C.S.L.' : 'Corredor')}`; }
 
-      else if (reserva.tipoEspecial === 'golf') { titulo = "Traslado Golf"; subtitulo = `${reserva.golfNombre} (${golfPax} pax)`; }
+      else if (r.tipoEspecial === 'golf') { titulo = "Traslado Golf"; subtitulo = `${r.golfNombre || golfNombre} (${golfPax} pax)`; }
 
-      else if (reserva.tipoEspecial === 'nightlife') { titulo = "Traslado Nightlife"; subtitulo = `${reserva.nightlifeLugarNombre} (${nightlifePax} pax)`; }
+      else if (r.tipoEspecial === 'nightlife') { titulo = "Traslado Nightlife"; subtitulo = `${r.nightlifeLugarNombre || nightlifeLugarNombre} (${nightlifePax} pax)`; }
 
     } else if (servicioSeleccionado === 'tours') {
 
-      const tr = tours.find(t => t.id === reserva.tourId);
+      const tr = tours.find(t => t.id === r.tourId);
 
       titulo = tr.nombre[lang];
 
-      subtitulo = `${reserva.pasajeros} pax - ${reserva.fechaLlegada}`;
+      subtitulo = `${r.pasajeros} pax - ${r.fechaLlegada}`;
 
     } else {
 
       titulo = t.services[servicioSeleccionado];
 
-      const hotelName = hoteles.find(h => h.id === parseInt(reserva.hotelId) || h.nombre === reserva.hotelId)?.nombre || reserva.hotelId;
+      const hotelName = hoteles.find(h => h.id === parseInt(r.hotelId) || h.nombre === r.hotelId)?.nombre || r.hotelId;
 
-      const vehiculoName = VEHICULOS.find(v => v.id === reserva.vehiculo)?.nombre;
+      const vehiculoName = VEHICULOS.find(v => v.id === r.vehiculo)?.nombre;
 
       subtitulo = `${hotelName} - ${vehiculoName}`;
 
     }
 
-
+    const precioTotalItem = r.tipoEspecial
+      ? ((currentUser?.role === 'agency' ? r.precioBaseEspecial * 0.8 : (appliedPromo ? r.precioBaseEspecial * 0.9 : r.precioBaseEspecial)) || detallesPrecio.total)
+      : detallesPrecio.total;
+    const precioBaseItem = r.tipoEspecial
+      ? (r.precioBaseEspecial || detallesPrecio.precioBase)
+      : detallesPrecio.precioBase;
 
     const newItem = {
 
@@ -2040,17 +2241,17 @@ export default function App() {
 
       servicio: servicioSeleccionado,
 
-      tipoEspecial: reserva.tipoEspecial,
+      tipoEspecial: r.tipoEspecial,
 
       titulo,
 
       subtitulo,
 
-      precio: detallesPrecio.total,
+      precio: precioTotalItem,
 
-      precioBase: detallesPrecio.precioBase,
+      precioBase: precioBaseItem,
 
-      config: { ...reserva },
+      config: { ...r },
 
       extrasEspeciales: {
 
@@ -2076,9 +2277,15 @@ export default function App() {
 
 
 
-    setCarrito([...carrito, newItem]);
+    if (r.fechaLlegada || r.fechaSalida) {
+      setDatosCliente(prev => ({
+        ...prev,
+        fechaLlegadaEstancia: prev.fechaLlegadaEstancia || r.fechaLlegada || '',
+        fechaSalidaEstancia: prev.fechaSalidaEstancia || r.fechaSalida || '',
+      }));
+    }
 
-    toast.info('Servicio eliminado del combo');
+    setCarrito([...carrito, newItem]);
 
     limpiarFormularioActivo();
 
@@ -2178,6 +2385,10 @@ export default function App() {
 
     if (!basicos) return false;
 
+    const arrivalGlobal = datosCliente.fechaLlegadaEstancia || carrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada || '';
+    const departureGlobal = datosCliente.fechaSalidaEstancia || carrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida || '';
+    if (!arrivalGlobal || !departureGlobal) return false;
+
 
 
     return carrito.every(item => {
@@ -2214,6 +2425,16 @@ export default function App() {
 
   const procederAlPago = () => {
 
+    const prefillLlegada = datosCliente.fechaLlegadaEstancia || carrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada || '';
+    const prefillSalida = datosCliente.fechaSalidaEstancia || carrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida || '';
+    if (prefillLlegada || prefillSalida) {
+      setDatosCliente(prev => ({
+        ...prev,
+        fechaLlegadaEstancia: prev.fechaLlegadaEstancia || prefillLlegada,
+        fechaSalidaEstancia: prev.fechaSalidaEstancia || prefillSalida,
+      }));
+    }
+
     setVerCarrito(false);
 
     setPaso(3);
@@ -2223,232 +2444,335 @@ export default function App() {
   };
 
 
-  const procesarConfirmacion = async (e) => {
+  // Ref sincronizado en cada render para evitar closures congelados dentro de PayPalButtons
+  const latestBookingStateRef = useRef({
+    datosCliente,
+    carrito,
+    carritoTotal,
+    appliedPromo,
+    currentUser
+  });
+  latestBookingStateRef.current = {
+    datosCliente,
+    carrito,
+    carritoTotal,
+    appliedPromo,
+    currentUser
+  };
+
+  const procesarConfirmacion = async (e = null, detallesPago = null, metodoOverride = null) => {
     if (e && e.preventDefault) e.preventDefault();
 
-    // RASTREADORES PARA LA CONSOLA
-    console.log("🚨 PASO 1: ¡El clic del botón sí funciona!");
-    console.log("🚨 PASO 2: Los datos del cliente son:", datosCliente);
+    const current = latestBookingStateRef.current;
+    const currentDatosCliente = current.datosCliente || datosCliente;
+    const currentCarrito = (current.carrito && current.carrito.length > 0) ? current.carrito : carrito;
+    const currentCarritoTotal = current.carritoTotal ?? carritoTotal;
+    const currentAppliedPromo = current.appliedPromo ?? appliedPromo;
+    const currentAuthUser = current.currentUser ?? currentUser;
 
+    // Respaldo automático de datos del pagador desde PayPal (details.payer)
+    const paypalOrderId = detallesPago?.id || '';
+    const paypalPayerEmail = detallesPago?.payer?.email_address || '';
+    const paypalGivenName = detallesPago?.payer?.name?.given_name || '';
+    const paypalSurname = detallesPago?.payer?.name?.surname || '';
+    const paypalAmount =
+      detallesPago?.purchase_units?.[0]?.payments?.captures?.[0]?.amount?.value ||
+      detallesPago?.purchase_units?.[0]?.amount?.value ||
+      '';
 
-    // 🛡️ CORRECCIÓN: Detectamos de forma segura si los datos vienen como 'nombre' o 'clienteNombre'
-    const nombreCliente = datosCliente.clienteNombre || datosCliente.nombre || 'Pasajero';
-    const apellidosCliente = datosCliente.clienteApellidos || datosCliente.apellidos || '';
-    const emailCliente = datosCliente.clienteEmail || datosCliente.email;
+    const nombreCliente = (currentDatosCliente.clienteNombre || currentDatosCliente.nombre || '').trim() || paypalGivenName || 'Pasajero';
+    const apellidosCliente = (currentDatosCliente.clienteApellidos || currentDatosCliente.apellidos || '').trim() || paypalSurname || '';
+    const emailCliente = (currentDatosCliente.clienteEmail || currentDatosCliente.email || '').trim() || paypalPayerEmail;
+    const metodoReal = metodoOverride || currentDatosCliente.paymentMethod;
+
+    const fechaLlegadaGlobalFinal =
+      currentDatosCliente.fechaLlegadaEstancia ||
+      currentCarrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada ||
+      '';
+    const fechaSalidaGlobalFinal =
+      currentDatosCliente.fechaSalidaEstancia ||
+      currentCarrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida ||
+      '';
+
+    const datosFinalesCliente = {
+      ...currentDatosCliente,
+      clienteNombre: nombreCliente,
+      nombre: nombreCliente,
+      clienteApellidos: apellidosCliente,
+      apellidos: apellidosCliente,
+      clienteEmail: emailCliente,
+      email: emailCliente,
+      fechaLlegadaEstancia: fechaLlegadaGlobalFinal,
+      fechaSalidaEstancia: fechaSalidaGlobalFinal,
+      paymentMethod: metodoReal,
+      ...(paypalOrderId ? { paypalOrderId } : {}),
+      ...(paypalPayerEmail ? { paypalPayerEmail } : {}),
+      ...(paypalAmount ? { paypalAmount } : {})
+    };
+
+    let itemsConfirmados = [...(currentCarrito || [])].map(it => ({
+      ...it,
+      sitioOrigen: 'BALLARD TOURS (www.ballardtours.com)',
+      config: {
+        ...(it.config || {}),
+        fechaLlegada: it.config?.fechaLlegada || fechaLlegadaGlobalFinal,
+        fechaSalida: it.config?.fechaSalida || fechaSalidaGlobalFinal,
+      },
+    }));
+    if (itemsConfirmados.length === 0) {
+      itemsConfirmados = [{
+        id: `paypal-${Date.now()}`,
+        titulo: 'PAGO RECIBIDO VÍA PAYPAL (BallardTours.com)',
+        subtitulo: paypalOrderId ? `Transacción PayPal #${paypalOrderId}` : 'Reserva Pagada en Web',
+        precio: Number(paypalAmount || currentCarritoTotal || 0),
+        config: {},
+        flightInfo: {}
+      }];
+    }
+
+    if (currentAppliedPromo && currentAppliedPromo.codigo && currentAppliedPromo.codigo !== "DESCUENTO_AGENCIA" && currentAuthUser) {
+      const emailUsuario = String(currentAuthUser.email || currentAuthUser.correo || "").trim().toLowerCase();
+      const codigoLimpio = String(currentAppliedPromo.codigo).trim().toUpperCase();
+      const historialRef = collection(db, "cupones_usados");
+
+      addDoc(historialRef, {
+        correo: emailUsuario,
+        codigo: codigoLimpio
+      })
+        .then(() => console.log("✅ Código registrado como usado por:", emailUsuario))
+        .catch(err => console.error("❌ Error al registrar el código como usado:", err));
+    }
 
     setProcesandoPago(true);
 
-    const nuevoNumConfirmacion = Math.random().toString(36).substr(2, 8).toUpperCase();
+    const nuevoNumConfirmacion = await getNextReservationNumber({
+      clientName: `${nombreCliente} ${apellidosCliente}`.trim(),
+      service: itemsConfirmados.map(it => it.titulo).join(', '),
+    });
     setNumConfirmacionGlobal(nuevoNumConfirmacion);
-    setCorreoAdminEnviado(false);
 
     try {
-      console.log("Preparando datos de correos para Firebase...");
-      const promesasCorreos = [];
+      console.log("Enviando correos mediante API Nodemailer (/api/send-email)...");
 
       // ==========================================
-      // CORREO 1 (PRIORIDAD): PARA LA EMPRESA (ADMIN)
+      // 1. PRIORIDAD #1: ENVIAR CORREOS POR NODEMAILER CON AWAIT (ADMIN Y CLIENTE)
       // ==========================================
-      let indexAdmin = 1;
-      for (const item of carrito) {
-        const docIdAdmin = `${nuevoNumConfirmacion}_admin_${indexAdmin}`;
-        promesasCorreos.push(
-          setDoc(doc(db, "correos", docIdAdmin), {
+      let indexItem = 1;
+      for (const item of itemsConfirmados) {
+        const docIdCliente = `${nuevoNumConfirmacion}_cliente_${indexItem}`;
+        const subjectCliente = `[BALLARD TOURS] Reserva #${nuevoNumConfirmacion}: ${item.titulo}`;
+        const htmlCliente = generarHtmlCorreoCliente(item, datosFinalesCliente, nuevoNumConfirmacion);
+
+        const docIdAdmin = `${nuevoNumConfirmacion}_admin_${indexItem}`;
+        const subjectAdmin = `🚨 [BALLARD TOURS] RESERVA #${nuevoNumConfirmacion} | ${item.titulo} - ${nombreCliente}`;
+        const htmlAdmin = generarHtmlCorreoAdmin(item, datosFinalesCliente, nuevoNumConfirmacion);
+
+        // A. Envío inmediato al Administrador (CON AWAIT)
+        try {
+          await sendEmail({
+            to: "reservationballard@gmail.com",
+            subject: subjectAdmin,
+            html: htmlAdmin
+          });
+        } catch (errAdminMail) {
+          console.error("Error enviando correo admin:", errAdminMail);
+        }
+
+        // B. Envío inmediato al Cliente (CON AWAIT)
+        if (emailCliente) {
+          try {
+            await sendEmail({
+              to: emailCliente,
+              subject: subjectCliente,
+              html: htmlCliente
+            });
+          } catch (errClientMail) {
+            console.error("Error enviando correo cliente:", errClientMail);
+          }
+        }
+
+        // C. Respaldo en colección "correos" de Firebase (protegido con try/catch individual)
+        try {
+          await setDoc(doc(db, "correos", docIdAdmin), {
             to: "reservationballard@gmail.com",
             message: {
-              subject: `🚨 SERVICIO: ${item.titulo} - ${nombreCliente} ${apellidosCliente} (${nuevoNumConfirmacion})`.trim(),
-              html: generarHtmlCorreoAdmin(item, datosCliente, nuevoNumConfirmacion)
+              subject: subjectAdmin,
+              html: htmlAdmin
             }
-          })
-        );
-        indexAdmin++;
-      }
-
-      // ==========================================
-      // CORREO 2: PARA EL CLIENTE
-      // ==========================================
-      let indexCliente = 1;
-      for (const item of carrito) {
-        const docIdCliente = `${nuevoNumConfirmacion}_cliente_${indexCliente}`;
-        promesasCorreos.push(
-          setDoc(doc(db, "correos", docIdCliente), {
+          });
+          await setDoc(doc(db, "correos", docIdCliente), {
             to: emailCliente || "reservationballard@gmail.com",
             message: {
-              subject: `Confirmación de Reserva: ${item.titulo} - Ballard Tours`,
-              html: generarHtmlCorreoCliente(item, datosCliente, nuevoNumConfirmacion)
+              subject: subjectCliente,
+              html: htmlCliente
             }
-          })
-        );
-        indexCliente++;
+          });
+        } catch (errFbCorreo) {
+          console.error("Error guardando respaldo de correo en Firebase:", errFbCorreo);
+        }
+
+        indexItem++;
       }
 
-      await Promise.allSettled(promesasCorreos);
+      // Guardar también en colección "reservas" de Firebase (sanitizado contra undefined)
+      try {
+        const reservaPayload = JSON.parse(JSON.stringify({
+          numeroConfirmacion: nuevoNumConfirmacion,
+          sitio: 'ballardtours.com',
+          estado: metodoReal === 'paypal' ? "Pagado (PayPal)" : "Pendiente (Efectivo)",
+          cliente: datosFinalesCliente,
+          servicios: itemsConfirmados,
+          totalPagado: Number(paypalAmount || currentCarritoTotal || 0),
+          paypalOrderId: paypalOrderId || null,
+          fecha: new Date().toISOString()
+        }));
+        await setDoc(doc(db, "reservas", nuevoNumConfirmacion), reservaPayload);
+      } catch (errFbReserva) {
+        console.error("Error guardando reserva en Firebase:", errFbReserva);
+      }
 
-        // ==========================================
-        // CORREO 3: PARA EL CHOFER (SI USÓ CÓDIGO)
-        // ==========================================
-
-        if (appliedPromo && (appliedPromo.CORREO || appliedPromo.correo)) {
-          const correoChofer = appliedPromo.CORREO || appliedPromo.correo;
-          const nombreChofer = appliedPromo.NOMBRE || appliedPromo.nombre || "Chofer";
-          const comision = carritoTotal * 0.10;
-          const serviciosResumen = carrito.map(item => item.titulo).join(', ');
-          const fechaServicio = carrito[0]?.config?.fechaLlegada || carrito[0]?.config?.fechaTour || carrito[0]?.extrasEspeciales?.cenaHora || 'Fecha en sistema';
-
-          const docIdChofer = `${nuevoNumConfirmacion}_chofer_${appliedPromo.codigo}`;
-          await setDoc(doc(db, "correos", docIdChofer), {
-
-            to: correoChofer,
-            message: {
-              subject: `¡Nueva Venta! Comisión Generada - Ballard Tours`,
-              html: `
-              <div style="font-family: Arial, sans-serif; background-color: #f1f5f9; padding: 30px; color: #1e293b;">
-                <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-
-                  <div style="background-color: #15803d; padding: 25px; text-align: center; color: white;">
-
-                    <h2 style="margin: 0; font-size: 24px;">¡Felicidades ${nombreChofer}! 🎉</h2>
-                    <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 15px;">Has generado una nueva comisión de venta</p>
+      // ==========================================
+      // CORREO 3: PARA EL CHOFER (SI USÓ CÓDIGO)
+      // ==========================================
+      if (currentAppliedPromo && (currentAppliedPromo.CORREO || currentAppliedPromo.correo)) {
+        const correoChofer = currentAppliedPromo.CORREO || currentAppliedPromo.correo;
+        const nombreChofer = currentAppliedPromo.NOMBRE || currentAppliedPromo.nombre || "Chofer";
+        const comision = currentCarritoTotal * 0.10;
+        const serviciosResumen = itemsConfirmados.map(item => item.titulo).join(', ');
+        const fechaServicio = itemsConfirmados[0]?.config?.fechaActividad || itemsConfirmados[0]?.config?.fechaLlegada || itemsConfirmados[0]?.config?.fechaTour || fechaLlegadaGlobalFinal || 'Fecha en sistema';
+        const subjectChofer = `[BALLARD TOURS] ¡Nueva Venta #${nuevoNumConfirmacion}! Comisión Generada`;
+        const htmlChofer = `
+            <div style="font-family: Arial, sans-serif; background-color: #f1f5f9; padding: 30px; color: #1e293b;">
+              <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
+                <div style="background-color: #15803d; padding: 25px; text-align: center; color: white;">
+                  <h2 style="margin: 0; font-size: 24px;">¡Felicidades ${nombreChofer}! 🎉</h2>
+                  <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 15px;">Has generado una nueva comisión de venta</p>
+                </div>
+                <div style="padding: 30px;">
+                  <p style="font-size: 16px; color: #334155;">Un cliente acaba de realizar una reserva utilizando tu código de descuento (<strong>${currentAppliedPromo.codigo || 'Tu Código'}</strong>).</p>
+                  <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; border: 1px solid #e2e8f0; margin: 20px 0;">
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>🌐 Página:</strong> <span style="color: #1e3a8a; font-weight: bold;">BALLARD TOURS (#${nuevoNumConfirmacion})</span></p>
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>👤 Cliente:</strong> <span style="color: #0f172a;">${nombreCliente}</span></p>
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>🛬 Llegada / 🛫 Salida:</strong> <span style="color: #0f172a;">${fechaLlegadaGlobalFinal || 'N/A'} → ${fechaSalidaGlobalFinal || 'N/A'}</span></p>
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>📅 Fecha del producto:</strong> <span style="color: #0f172a;">${fechaServicio}</span></p>
+                    <p style="margin: 0; color: #475569;"><strong>🛍️ Producto(s) reservados:</strong> <span style="color: #0f172a;">${serviciosResumen}</span></p>
                   </div>
-
-
-                  <div style="padding: 30px;">
-                    <p style="font-size: 16px; color: #334155;">Un cliente acaba de realizar una reserva utilizando tu código de descuento (<strong>${appliedPromo.codigo || 'Tu Código'}</strong>).</p>
-
-                    <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; border: 1px solid #e2e8f0; margin: 20px 0;">
-                      <p style="margin: 0 0 10px 0; color: #475569;"><strong>👤 Cliente:</strong> <span style="color: #0f172a;">${nombreCliente}</span></p>
-                      <p style="margin: 0 0 10px 0; color: #475569;"><strong>📅 Fecha del producto:</strong> <span style="color: #0f172a;">${fechaServicio}</span></p>
-                      <p style="margin: 0; color: #475569;"><strong>🛍️ Producto(s) reservados:</strong> <span style="color: #0f172a;">${serviciosResumen}</span></p>
-
-                    </div>
-
-
-
-                    <div style="background-color: #dcfce3; padding: 25px; border-radius: 8px; text-align: center; border: 1px solid #bbf7d0;">
-                      <p style="margin: 0; font-size: 14px; color: #166534; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;">Tu Comisión Generada (10%)</p>
-                      <p style="margin: 8px 0 0 0; font-size: 36px; font-weight: 900; color: #15803d;">$${comision.toFixed(2)} USD</p>
-                    </div>
-
-
-
-                    <div style="margin-top: 25px; background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; border-radius: 4px;">
-                      <p style="margin: 0; font-size: 14px; color: #b45309; font-weight: bold; text-align: center;">
-                        ⚠️ La comisión se pagará el día del servicio.
-                      </p>
-                    </div>
-
-
-
+                  <div style="background-color: #dcfce3; padding: 25px; border-radius: 8px; text-align: center; border: 1px solid #bbf7d0;">
+                    <p style="margin: 0; font-size: 14px; color: #166534; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;">Tu Comisión Generada (10%)</p>
+                    <p style="margin: 8px 0 0 0; font-size: 36px; font-weight: 900; color: #15803d;">$${comision.toFixed(2)} USD</p>
+                  </div>
+                  <div style="margin-top: 25px; background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; border-radius: 4px;">
+                    <p style="margin: 0; font-size: 14px; color: #b45309; font-weight: bold; text-align: center;">
+                      ⚠️ La comisión se pagará el día del servicio.
+                    </p>
                   </div>
                 </div>
               </div>
-            `
-            }
+            </div>
+          `;
+
+        try {
+          await sendEmail({
+            to: correoChofer,
+            subject: subjectChofer,
+            html: htmlChofer
           });
-
+        } catch (errMailChofer) {
+          console.error("Error enviando correo a chofer:", errMailChofer);
         }
 
-        console.log("✅ Correos registrados en Firebase exitosamente.");
+        try {
+          const docIdChofer = `${nuevoNumConfirmacion}_chofer_${currentAppliedPromo.codigo}`;
+          await setDoc(doc(db, "correos", docIdChofer), {
+            to: correoChofer,
+            message: { subject: subjectChofer, html: htmlChofer }
+          });
+        } catch (errFbChofer) {
+          console.error("Error guardando correo chofer en Firebase:", errFbChofer);
+        }
+      }
 
-        // 👇 REGISTRO DE CUPONES USADOS 👇
-        if (appliedPromo && appliedPromo.codigo && appliedPromo.codigo !== "DESCUENTO_AGENCIA" && currentUser) {
+      // 👇 REGISTRO DE CUPONES USADOS 👇
+      if (currentAppliedPromo && currentAppliedPromo.codigo && currentAppliedPromo.codigo !== "DESCUENTO_AGENCIA" && currentAuthUser) {
+        const emailUsuario = String(currentAuthUser.email || currentAuthUser.correo || "").trim().toLowerCase();
+        const codigoLimpio = String(currentAppliedPromo.codigo).trim().toUpperCase();
+        const docIdCupon = `${emailUsuario}_${codigoLimpio}`;
+        setDoc(doc(db, "cupones_usados", docIdCupon), {
+          correo: emailUsuario,
+          codigo: codigoLimpio
+        })
+          .then(() => console.log("✅ Código registrado como usado por:", emailUsuario))
+          .catch(err => console.error("❌ Error al registrar el código como usado:", err));
+      }
 
-          const emailUsuario = String(currentUser.email || currentUser.correo || "").trim().toLowerCase();
-          const codigoLimpio = String(appliedPromo.codigo).trim().toUpperCase();
+      // ==========================================
+      // CORREO 4: PARA EL PROMOTOR (RED DE AFILIADOS - 5%)
+      // ==========================================
+      if (currentAppliedPromo && currentAppliedPromo.correo_promotor) {
+        const correoPromotor = currentAppliedPromo.correo_promotor;
+        const nombrePromotor = currentAppliedPromo.nombre_promotor || "Promotor";
+        const nombreVendedor = currentAppliedPromo.NOMBRE || currentAppliedPromo.nombre || "Un vendedor de tu red";
+        const comisionPromotor = currentCarritoTotal * 0.05;
+        const serviciosResumen = itemsConfirmados.map(item => item.titulo).join(', ');
+        const fechaServicio = itemsConfirmados[0]?.config?.fechaActividad || itemsConfirmados[0]?.config?.fechaLlegada || itemsConfirmados[0]?.config?.fechaTour || fechaLlegadaGlobalFinal || 'Fecha en sistema';
+        const subjectPromotor = `[BALLARD TOURS] ¡Ingreso Pasivo! Venta #${nuevoNumConfirmacion} 📈`;
+        const htmlPromotor = `
+            <div style="font-family: Arial, sans-serif; background-color: #f1f5f9; padding: 30px; color: #1e293b;">
+              <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
+                <div style="background-color: #0369a1; padding: 25px; text-align: center; color: white;">
+                  <h2 style="margin: 0; font-size: 24px;">¡Felicidades ${nombrePromotor}! 📈</h2>
+                  <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 15px;">Tu red de vendedores acaba de generar ventas</p>
+                </div>
+                <div style="padding: 30px;">
+                  <p style="font-size: 16px; color: #334155;">El vendedor <strong>${nombreVendedor}</strong> (Código: ${currentAppliedPromo.codigo || ''}) acaba de cerrar una venta en la web.</p>
+                  <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; border: 1px solid #e2e8f0; margin: 20px 0;">
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>🌐 Página:</strong> <span style="color: #1e3a8a; font-weight: bold;">BALLARD TOURS (#${nuevoNumConfirmacion})</span></p>
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>👤 Cliente:</strong> <span style="color: #0f172a;">${nombreCliente}</span></p>
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>🛬 Llegada / 🛫 Salida:</strong> <span style="color: #0f172a;">${fechaLlegadaGlobalFinal || 'N/A'} → ${fechaSalidaGlobalFinal || 'N/A'}</span></p>
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>📅 Fecha del producto:</strong> <span style="color: #0f172a;">${fechaServicio}</span></p>
+                    <p style="margin: 0; color: #475569;"><strong>🛍️ Producto(s):</strong> <span style="color: #0f172a;">${serviciosResumen}</span></p>
+                  </div>
+                  <div style="background-color: #e0f2fe; padding: 25px; border-radius: 8px; text-align: center; border: 1px solid #bae6fd;">
+                    <p style="margin: 0; font-size: 14px; color: #0369a1; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;">Tu Comisión Pasiva (5%)</p>
+                    <p style="margin: 8px 0 0 0; font-size: 36px; font-weight: 900; color: #0284c7;">$${comisionPromotor.toFixed(2)} USD</p>
+                  </div>
+                  <div style="margin-top: 25px; background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; border-radius: 4px;">
+                    <p style="margin: 0; font-size: 14px; color: #b45309; font-weight: bold; text-align: center;">
+                      ⚠️ La comisión se pagará el día del servicio.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
 
-          // ID: correo_codigo (ej. frasfit@gmail.com_ISMAEL)
-          const docIdCupon = `${emailUsuario}_${codigoLimpio}`;
-          setDoc(doc(db, "cupones_usados", docIdCupon), {
-
-            correo: emailUsuario,
-            codigo: codigoLimpio
-          })
-
-            .then(() => console.log("✅ Código registrado como usado por:", emailUsuario))
-            .catch(err => console.error("❌ Error al registrar el código como usado:", err));
-
+        try {
+          await sendEmail({
+            to: correoPromotor,
+            subject: subjectPromotor,
+            html: htmlPromotor
+          });
+        } catch (errMailProm) {
+          console.error("Error enviando correo a promotor:", errMailProm);
         }
 
-        // 👆 HASTA AQUÍ 👆
-
-        // ==========================================
-
-        // CORREO 4: PARA EL PROMOTOR (RED DE AFILIADOS - 5%)
-
-        // ==========================================
-
-        if (appliedPromo && appliedPromo.correo_promotor) {
-
-          const correoPromotor = appliedPromo.correo_promotor;
-          const nombrePromotor = appliedPromo.nombre_promotor || "Promotor";
-          const nombreVendedor = appliedPromo.NOMBRE || appliedPromo.nombre || "Un vendedor de tu red";
-          const comisionPromotor = carritoTotal * 0.05; // 5% de comisión para el promotor
-          const serviciosResumen = carrito.map(item => item.titulo).join(', ');
-          const fechaServicio = carrito[0]?.config?.fechaLlegada || carrito[0]?.config?.fechaTour || carrito[0]?.extrasEspeciales?.cenaHora || 'Fecha en sistema';
-
-          const docIdPromotor = `${nuevoNumConfirmacion}_promotor_${appliedPromo.codigo}`;
-
-
-
+        try {
+          const docIdPromotor = `${nuevoNumConfirmacion}_promotor_${currentAppliedPromo.codigo}`;
           await setDoc(doc(db, "correos", docIdPromotor), {
             to: correoPromotor,
-            message: {
-              subject: `¡Ingreso Pasivo! Tu red generó una venta 📈 - Ballard Tours`,
-              html: `
-              <div style="font-family: Arial, sans-serif; background-color: #f1f5f9; padding: 30px; color: #1e293b;">
-                <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
-
-                  
-
-                  <div style="background-color: #0369a1; padding: 25px; text-align: center; color: white;">
-                    <h2 style="margin: 0; font-size: 24px;">¡Felicidades ${nombrePromotor}! 📈</h2>
-                    <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 15px;">Tu red de vendedores acaba de generar ventas</p>
-                  </div>
-
-
-
-                  <div style="padding: 30px;">
-                    <p style="font-size: 16px; color: #334155;">El vendedor <strong>${nombreVendedor}</strong> (Código: ${appliedPromo.codigo || ''}) acaba de cerrar una venta en la web.</p>
-
-                    
-
-                    <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; border: 1px solid #e2e8f0; margin: 20px 0;">
-                      <p style="margin: 0 0 10px 0; color: #475569;"><strong>👤 Cliente:</strong> <span style="color: #0f172a;">${nombreCliente}</span></p>
-                      <p style="margin: 0 0 10px 0; color: #475569;"><strong>📅 Fecha del producto:</strong> <span style="color: #0f172a;">${fechaServicio}</span></p>
-                      <p style="margin: 0; color: #475569;"><strong>🛍️ Producto(s):</strong> <span style="color: #0f172a;">${serviciosResumen}</span></p>
-                    </div>
-
-
-
-                    <div style="background-color: #e0f2fe; padding: 25px; border-radius: 8px; text-align: center; border: 1px solid #bae6fd;">
-                      <p style="margin: 0; font-size: 14px; color: #0369a1; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px;">Tu Comisión Pasiva (5%)</p>
-                      <p style="margin: 8px 0 0 0; font-size: 36px; font-weight: 900; color: #0284c7;">$${comisionPromotor.toFixed(2)} USD</p>
-                    </div>
-
-
-
-                    <div style="margin-top: 25px; background-color: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; border-radius: 4px;">
-                      <p style="margin: 0; font-size: 14px; color: #b45309; font-weight: bold; text-align: center;">
-                        ⚠️ La comisión se pagará el día del servicio.
-                      </p>
-                    </div>
-
-                  </div>
-                </div>
-              </div>
-            `
-            }
+            message: { subject: subjectPromotor, html: htmlPromotor }
           });
+        } catch (errFbProm) {
+          console.error("Error guardando correo promotor en Firebase:", errFbProm);
         }
-
-
-
-      } catch (error) {
-        console.error("❌ Error al registrar los correos en Firebase:", error);
-      } finally {
-        setProcesandoPago(false);
-        avanzarPaso();
       }
+
+      console.log("✅ Correos enviados y registrados exitosamente.");
+    } catch (error) {
+      console.error("❌ Error al procesar los correos:", error);
+    } finally {
+      setProcesandoPago(false);
+      avanzarPaso();
   };
 
 
@@ -2889,8 +3213,16 @@ export default function App() {
                         <div className="flex-1">
                           <h4 className="font-bold text-gray-900 leading-tight pr-8">{item.titulo}</h4>
                           <p className="text-xs text-gray-500 mt-1">{item.subtitulo}</p>
-                          {item.config.shoppingStop && (
-                            <p className="text-[10px] font-semibold text-blue-600 mt-2 bg-blue-50 inline-block px-2 py-0.5 rounded-full">+ Shopping Stop</p>
+                          {(item.config?.carSeat > 0 || item.config?.babySeat > 0 || item.config?.boosterSeat > 0 || item.config?.shoppingStop || item.config?.paradaCompras || item.config?.rosas || item.config?.vino || item.config?.vinoEspumoso) && (
+                            <div className="flex flex-wrap gap-1 mt-2">
+                              {item.config?.carSeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.carSeat}x Car Seat</span>}
+                              {item.config?.babySeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.babySeat}x Baby Seat</span>}
+                              {item.config?.boosterSeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.boosterSeat}x Booster Seat</span>}
+                              {(item.config?.shoppingStop || item.config?.paradaCompras) && <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">+ Shopping Stop (+$30 USD)</span>}
+                              {item.config?.rosas && <span className="text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-full">+ 🌹 Rosas</span>}
+                              {item.config?.vino && <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">+ 🍷 Vino</span>}
+                              {item.config?.vinoEspumoso && <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">+ 🥂 Vino Espumoso</span>}
+                            </div>
                           )}
                           <div className="mt-3 flex items-center justify-between">
                             <p className="font-extrabold text-blue-900">${item.precio.toFixed(2)}</p>
@@ -3495,6 +3827,7 @@ export default function App() {
               {lang === 'es' ? 'Transporte Privado y Shuttles en Los Cabos' : 'Cabo Airport Shuttle, Taxi & Private Transportation'}
 
             </h1>
+            <HeroReviewsBadge lang={lang} />
             <p className="text-gray-200 text-lg md:text-xl font-medium max-w-2xl mx-auto drop-shadow-md">
               {lang === 'es' ? 'Reserva tu traslado seguro, sin filas y puerta a puerta en el Aeropuerto SJD.' : 'Book reliable, skip-the-line, door-to-door SJD airport transportation.'}
             </p>
@@ -3523,20 +3856,20 @@ export default function App() {
                   </h4>
                   <p className="text-gray-500 text-xs md:text-sm">{lang === 'es' ? 'Envía SMS al' : 'Send SMS to'}</p>
                   <a 
-                    href="sms:+526241393497" 
+                    href="sms:+526121943286" 
                     onClick={(e) => {
                       e.preventDefault();
-                      navigator.clipboard.writeText('+526241393497');
+                      navigator.clipboard.writeText('+526121943286');
                       toast.success(lang === 'es' ? 'Número copiado al portapapeles' : 'Number copied to clipboard');
                     }}
                     title={lang === 'es' ? 'Haz clic para copiar el número' : 'Click to copy number'}
                     className="text-blue-600 font-bold text-sm md:text-base hover:underline cursor-pointer transition-colors hover:text-blue-800 inline-block"
                   >
-                    +52 624 139 3497
+                    +52 612 194 3286
                   </a>
                 </div>
                 <img 
-                  src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://wa.me/526241393497" 
+                  src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://wa.me/526121943286" 
                   alt="QR Contact" 
                   className="w-20 h-20 rounded-md object-contain shrink-0" 
                 />
@@ -3663,6 +3996,14 @@ export default function App() {
 
               <div>
 
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{lang === 'es' ? 'Fecha de Salida / Regreso' : 'Departure Date'}</label>
+
+                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-900 text-gray-800 font-medium" />
+
+              </div>
+
+              <div className="md:col-span-2">
+
                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{lang === 'es' ? 'Pasajeros' : 'Passengers'}</label>
 
                 <input type="number" min="1" max="10" name="pasajeros" value={reserva.pasajeros} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-900 text-gray-800 font-medium" />
@@ -3765,7 +4106,7 @@ export default function App() {
 
                 <CheckCircle className="text-green-600 shrink-0 mt-1" size={20} />
 
-                <p className="text-sm text-gray-700"><strong>{lang === 'es' ? 'Reserva Online o por Teléfono:' : 'Book Online or Call:'}</strong> {lang === 'es' ? 'Reserva en www.ballardtours.com, llama gratis o envía WhatsApp al +52 624 139 3497.' : 'Pre-book online, call toll-free, or WhatsApp +52 624 139 3497 for peace of mind.'}</p>
+                <p className="text-sm text-gray-700"><strong>{lang === 'es' ? 'Reserva Online o por Teléfono:' : 'Book Online or Call:'}</strong> {lang === 'es' ? 'Reserva en www.ballardtours.com, llama gratis o envía WhatsApp al +52 612 194 3286.' : 'Pre-book online, call toll-free, or WhatsApp +52 612 194 3286 for peace of mind.'}</p>
 
               </div>
 
@@ -4173,9 +4514,9 @@ export default function App() {
 
                     {lang === 'es'
 
-                      ? <>Cuando viajes, confía en <strong>Ballard Tours</strong> para un traslado profesional puerta a puerta. Reservar en línea o llamar al <strong>+52 624 139 3497</strong> te garantiza un viaje sin estrés y total tranquilidad desde que aterrizas.</>
+                      ? <>Cuando viajes, confía en <strong>Ballard Tours</strong> para un traslado profesional puerta a puerta. Reservar en línea o llamar al <strong>+52 612 194 3286</strong> te garantiza un viaje sin estrés y total tranquilidad desde que aterrizas.</>
 
-                      : <>When you travel, consider <strong>Ballard Tours</strong> and the convenience of a professional door-to-door service. Pre-booking online or calling toll-free at <strong>+52 624 139 3497</strong> ensures a smooth journey and absolute peace of mind.</>}
+                      : <>When you travel, consider <strong>Ballard Tours</strong> and the convenience of a professional door-to-door service. Pre-booking online or calling toll-free at <strong>+52 612 194 3286</strong> ensures a smooth journey and absolute peace of mind.</>}
 
                   </p>
 
@@ -4499,13 +4840,13 @@ export default function App() {
 
                   <li>• <Link to="/tours/camel-safari-tour-cabo-san-lucas" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Camel Safari Tour</Link></li>
 
-                  <li>• <Link to="/tours/clear-boat-tour-cabo-san-lucas-arch" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Clear Boat Tour to the Arch</Link></li>
+                  <li>• <Link to="/tours/clear-boat-tour-cabo-arch" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Clear Boat Tour to the Arch</Link></li>
 
-                  <li>• <Link to="/tours/espiritu-santo-island-tour-from-cabo" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Espiritu Santo Island Tour</Link></li>
+                  <li>• <Link to="/tours/espiritu-santo-island-tour-from-la-paz" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Espiritu Santo Island Tour</Link></li>
 
                   <li>• <Link to="/tours/pirate-ship-sunset-tour-cabo" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Pirate Ship Sunset Tour</Link></li>
 
-                  <li>• <Link to="/tours/san-jose-del-cabo-art-walk" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">San Jose del Cabo Art Walk</Link></li>
+                  <li>• <Link to="/tours/san-jose-del-cabo-art-walk-tour" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">San Jose del Cabo Art Walk</Link></li>
 
                   <li>• <Link to="/tours/sunset-fajita-cruise-cabo" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Sunset Fajita Cruise</Link></li>
 
@@ -4736,7 +5077,7 @@ export default function App() {
               <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-blue-50 rounded-full flex items-center justify-center shadow-inner border border-blue-100"><Clock size={32} className="text-blue-900" /></div>
               <div>
                 <h3 className="text-xl font-black text-gray-900 mb-2">{lang === 'es' ? 'Soporte en Línea 24/7' : '24 / 7 Online Support'}</h3>
-                <p className="text-gray-600 leading-relaxed text-sm md:text-base">{lang === 'es' ? 'Nos esforzamos por responder lo más rápido posible. Contáctanos por WhatsApp al +52 624 139 3497 en cualquier momento.' : 'We strive to respond as quickly as possible. Reach out via WhatsApp at +52 624 139 3497 anytime for immediate assistance.'}</p>
+                <p className="text-gray-600 leading-relaxed text-sm md:text-base">{lang === 'es' ? 'Nos esforzamos por responder lo más rápido posible. Contáctanos por WhatsApp al +52 612 194 3286 en cualquier momento.' : 'We strive to respond as quickly as possible. Reach out via WhatsApp at +52 612 194 3286 anytime for immediate assistance.'}</p>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 text-center sm:text-left">
@@ -4883,7 +5224,17 @@ export default function App() {
                 <div className="space-y-6">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.tour_date}</label>
-                    <div className="relative"><Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} /><input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-900 outline-none" /></div>
+                    <div className="relative"><Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} /><input type="date" name="fechaActividad" value={reserva.fechaActividad || reserva.fechaLlegada} onChange={(e) => setReserva(prev => ({ ...prev, fechaActividad: e.target.value, fechaLlegada: prev.fechaLlegada || e.target.value }))} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-900 outline-none" /></div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">{lang === 'es' ? 'Llegada a Cabo' : 'Arrival in Cabo'}</label>
+                      <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs focus:ring-2 focus:ring-blue-900 outline-none" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">{lang === 'es' ? 'Salida de Cabo' : 'Departure from Cabo'}</label>
+                      <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs focus:ring-2 focus:ring-blue-900 outline-none" />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.pax} <span className="text-xs text-gray-400 font-normal">{t.step2.pax_min.replace('{n}', tr.minPax)}</span></label>
@@ -5053,8 +5404,9 @@ export default function App() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-gray-100 pt-6">
-                  <div><label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.arrival_date}</label><input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none" /></div>
-                  <div><label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.pax}</label><input
+                  <div><label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? 'Fecha de Llegada' : 'Arrival Date'}</label><input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none" /></div>
+                  <div><label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? 'Fecha de Salida / Regreso' : 'Departure / Return Date'}</label><input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none" /></div>
+                  <div className="md:col-span-2"><label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.pax}</label><input
                     type="number" name="pasajeros" min="1" max="10" value={reserva.pasajeros}
                     onChange={(e) => {
                       let numPasajeros = parseInt(e.target.value);
@@ -5066,7 +5418,6 @@ export default function App() {
                     }}
                     className="w-full bg-gray-50 border border-gray-200 rounded-lg p-3 outline-none focus:border-blue-900 transition text-gray-700"
                   /></div>
-                  {servicioSeleccionado === 'redondo' && <div className="md:col-span-2"><label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.return_date}</label><input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none" /></div>}
                 </div>
 
                 <div className="border-t border-gray-100 pt-6 mt-6">
@@ -5334,6 +5685,21 @@ export default function App() {
 
                             <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div className="flex flex-col">
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha de la Cena</label>
+                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+                              </div>
+                              <div className="flex flex-col">
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
+                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+                              </div>
+                              <div className="flex flex-col">
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
+                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <div className="flex flex-col">
                                 <label className="text-sm font-semibold text-gray-700 mb-2">Hora de recolección (Hotel)</label>
                                 <input type="time" value={cenaHora} onChange={(e) => setCenaHora(e.target.value)} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
                               </div>
@@ -5403,8 +5769,9 @@ export default function App() {
                               <button
                                 disabled={!cenaOrigen || !cenaDestino || !cenaRestauranteNombre || !cenaHora || !cenaHoraReserva || !cenaHoraRegreso || calculoHorasCena.error}
                                 onClick={() => {
-                                  setReserva(prev => ({ ...prev, tipoEspecial: 'cena', precioBaseEspecial: granTotalCena, cenaRestaurante: cenaRestauranteNombre, cenaOrigen, cenaPax, cenaHora, cenaHoraReserva, cenaHoraRegreso }));
-                                  setTimeout(agregarAlCombo, 50);
+                                  const nueva = { ...reserva, tipoEspecial: 'cena', precioBaseEspecial: granTotalCena, cenaRestaurante: cenaRestauranteNombre, cenaOrigen, cenaPax, cenaHora, cenaHoraReserva, cenaHoraRegreso };
+                                  setReserva(nueva);
+                                  agregarAlCombo(nueva);
                                 }}
                                 className="w-full md:w-auto px-8 py-4 bg-blue-600 hover:bg-blue-500 rounded-xl font-bold transition flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
                                 <Plus size={20} className="mr-2" /> Añadir a mi Combo
@@ -5556,6 +5923,34 @@ export default function App() {
 
 
 
+                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha del Traslado</label>
+
+                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
+
+                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
+
+                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                            </div>
+
                             <div className="flex flex-col md:col-span-2">
 
                               <label className="text-sm font-semibold text-gray-700 mb-2">Hora de Pick-up</label>
@@ -5686,9 +6081,9 @@ export default function App() {
 
                                 onClick={() => {
 
-                                  setReserva(prev => ({ ...prev, tipoEspecial: 'hotel-hotel', precioBaseEspecial: totalPrecioHotel + (reserva.shoppingStop ? 30 : 0), hhOrigen: hotelOrigen, hhDestino: hotelDestino, hhPax: hotelPax, hhHora: hotelHora }));
-
-                                  setTimeout(agregarAlCombo, 50);
+                                  const nueva = { ...reserva, tipoEspecial: 'hotel-hotel', precioBaseEspecial: totalPrecioHotel + (reserva.shoppingStop ? 30 : 0), hhOrigen: hotelOrigen, hhDestino: hotelDestino, hhPax: hotelPax, hhHora: hotelHora };
+                                  setReserva(nueva);
+                                  agregarAlCombo(nueva);
 
                                 }}
 
@@ -5869,6 +6264,34 @@ export default function App() {
 
                               <div className="flex flex-col">
 
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha del Golf</label>
+
+                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
+
+                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
+
+                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                            </div>
+
+                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                              <div className="flex flex-col">
+
                                 <label className="text-sm font-semibold text-gray-700 mb-2">Hora de recolección (Hotel)</label>
 
                                 <input type="time" value={golfHora} onChange={(e) => setGolfHora(e.target.value)} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
@@ -5947,9 +6370,9 @@ export default function App() {
 
                                 onClick={() => {
 
-                                  setReserva(prev => ({ ...prev, tipoEspecial: 'golf', precioBaseEspecial: totalPrecioGolf, golfOrigen, golfDestino, golfPax, golfNombre, golfHora, golfHoraReserva, golfHoraRegreso }));
-
-                                  setTimeout(agregarAlCombo, 50);
+                                  const nueva = { ...reserva, tipoEspecial: 'golf', precioBaseEspecial: totalPrecioGolf, golfOrigen, golfDestino, golfPax, golfNombre, golfHora, golfHoraReserva, golfHoraRegreso };
+                                  setReserva(nueva);
+                                  agregarAlCombo(nueva);
 
                                 }}
 
@@ -6133,6 +6556,34 @@ export default function App() {
 
                               <div className="flex flex-col">
 
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha de Salida Nocturna</label>
+
+                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
+
+                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
+
+                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                            </div>
+
+                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                              <div className="flex flex-col">
+
                                 <label className="text-sm font-semibold text-gray-700 mb-2">Hora de recolección (Hotel)</label>
 
                                 <input type="time" value={nightlifeHora} onChange={(e) => setNightlifeHora(e.target.value)} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
@@ -6211,9 +6662,9 @@ export default function App() {
 
                                 onClick={() => {
 
-                                  setReserva(prev => ({ ...prev, tipoEspecial: 'nightlife', precioBaseEspecial: totalPrecioNightlife, nightlifeLugarNombre: nightlifeLugarNombre, nightlifeOrigen, nightlifePax, nightlifeHora, nightlifeHoraReserva, nightlifeHoraRegreso }));
-
-                                  setTimeout(agregarAlCombo, 50);
+                                  const nueva = { ...reserva, tipoEspecial: 'nightlife', precioBaseEspecial: totalPrecioNightlife, nightlifeLugarNombre: nightlifeLugarNombre, nightlifeOrigen, nightlifePax, nightlifeHora, nightlifeHoraReserva, nightlifeHoraRegreso };
+                                  setReserva(nueva);
+                                  agregarAlCombo(nueva);
 
                                 }}
 
@@ -6354,6 +6805,17 @@ export default function App() {
                 </div>
 
                 <p className="text-xs text-gray-400">{item.subtitulo}</p>
+                {(item.config?.carSeat > 0 || item.config?.babySeat > 0 || item.config?.boosterSeat > 0 || item.config?.shoppingStop || item.config?.paradaCompras || item.config?.rosas || item.config?.vino || item.config?.vinoEspumoso) && (
+                  <div className="flex flex-wrap gap-1 mt-1.5">
+                    {item.config?.carSeat > 0 && <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/70 border border-emerald-800 px-2 py-0.5 rounded">+ {item.config.carSeat}x Car Seat</span>}
+                    {item.config?.babySeat > 0 && <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/70 border border-emerald-800 px-2 py-0.5 rounded">+ {item.config.babySeat}x Baby Seat</span>}
+                    {item.config?.boosterSeat > 0 && <span className="text-[10px] font-bold text-emerald-300 bg-emerald-950/70 border border-emerald-800 px-2 py-0.5 rounded">+ {item.config.boosterSeat}x Booster Seat</span>}
+                    {(item.config?.shoppingStop || item.config?.paradaCompras) && <span className="text-[10px] font-bold text-blue-300 bg-blue-950/70 border border-blue-800 px-2 py-0.5 rounded">+ Shopping Stop (+$30 USD)</span>}
+                    {item.config?.rosas && <span className="text-[10px] font-bold text-pink-300 bg-pink-950/70 border border-pink-800 px-2 py-0.5 rounded">+ 🌹 Rosas</span>}
+                    {item.config?.vino && <span className="text-[10px] font-bold text-purple-300 bg-purple-950/70 border border-purple-800 px-2 py-0.5 rounded">+ 🍷 Vino</span>}
+                    {item.config?.vinoEspumoso && <span className="text-[10px] font-bold text-amber-300 bg-amber-950/70 border border-amber-800 px-2 py-0.5 rounded">+ 🥂 Vino Espumoso</span>}
+                  </div>
+                )}
 
               </div>
 
@@ -6583,23 +7045,51 @@ export default function App() {
 
               </div>
 
-              <div>
+                <div>
 
-                <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step3.phone}</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step3.phone}</label>
 
-                <div className="relative">
+                  <div className="relative">
 
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
 
-                  <input type="tel" name="clienteTelefono" value={datosCliente.clienteTelefono} onChange={handleClienteChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 outline-none focus:ring-2 focus:ring-blue-900" />
+                    <input type="tel" name="clienteTelefono" value={datosCliente.clienteTelefono} onChange={handleClienteChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 outline-none focus:ring-2 focus:ring-blue-900" />
+
+                  </div>
+
+                </div>
+
+                <div>
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? '🛬 Fecha de Llegada a Los Cabos *' : '🛬 Arrival Date in Los Cabos *'}</label>
+
+                  <input
+                    type="date"
+                    name="fechaLlegadaEstancia"
+                    value={datosCliente.fechaLlegadaEstancia || carrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada || ''}
+                    onChange={handleClienteChange}
+                    className="w-full bg-blue-50/50 border border-blue-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-900 font-semibold text-gray-800"
+                  />
+
+                </div>
+
+                <div>
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? '🛫 Fecha de Salida de Los Cabos *' : '🛫 Departure Date from Los Cabos *'}</label>
+
+                  <input
+                    type="date"
+                    name="fechaSalidaEstancia"
+                    value={datosCliente.fechaSalidaEstancia || carrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida || ''}
+                    onChange={handleClienteChange}
+                    className="w-full bg-orange-50/50 border border-orange-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-orange-500 font-semibold text-gray-800"
+                  />
 
                 </div>
 
               </div>
 
             </div>
-
-          </div>
 
 
 
@@ -6796,6 +7286,7 @@ export default function App() {
                   forceReRender={[carritoTotal, datosCliente, carrito]}
 
                   createOrder={(data, actions) => {
+                    const montoActual = (latestBookingStateRef.current?.carritoTotal ?? carritoTotal) || 0;
                     const resumenServicios = carrito.map(i => `${i.titulo} (${i.subtitulo || ''})`).join(' + ');
                     const infoVueloFecha = carrito.map(i => {
                       const f = i.config?.fechaLlegada || i.config?.fechaTour || '';
@@ -6805,40 +7296,27 @@ export default function App() {
                     }).join(', ');
                     const descPayPal = `${resumenServicios} | Tel:${datosCliente.clienteTelefono || 'N/A'}`.slice(0, 127);
                     const customPayPal = `${datosCliente.clienteNombre || ''} ${datosCliente.clienteApellidos || ''} | ${infoVueloFecha}`.trim().slice(0, 127);
-
                     return actions.order.create({
-
                       purchase_units: [
-
                         {
                           description: descPayPal,
                           custom_id: customPayPal,
-
                           amount: {
-
-                            // Usamos tu variable carritoTotal para cobrar lo correcto
-
-                            value: carritoTotal.toFixed(2),
-
+                            value: montoActual.toFixed(2),
                           },
-
                         },
-
                       ],
-
                     });
-
                   }}
 
                   onApprove={(data, actions) => {
-
-                    return actions.order.capture().then(async (details) => {
-
-                      // Cuando el pago sea exitoso, esperamos a que se guarden los correos antes de avanzar
-                      await procesarConfirmacion();
-
+                    return actions.order.capture().then((details) => {
+                      // Cuando el pago sea exitoso, pasamos los detalles de PayPal a la función de confirmación y esperamos el envío de correos
+                      return procesarConfirmacion(null, details, 'paypal');
                     });
-
+                  }}
+                  onError={(err) => {
+                    console.error("PayPal Checkout Error:", err);
                   }}
 
                 />
@@ -7015,31 +7493,29 @@ export default function App() {
 
 
 
-      // 👇 AQUÍ EMPIEZA EL CÓDIGO NUEVO DE FIREBASE 👇
+      const subjectMod = `⚠️ [BALLARD TOURS] MODIFICACIÓN DE RESERVA #${idModificar}`;
+      const htmlMod = generarHtmlModificacionAdmin(idModificar, datosModificar, costoDiferencia);
 
-      const correosRef = collection(db, "correos");
-
-
-
-
-
-      await addDoc(correosRef, {
-
+      // 1. Envío directo inmediato por Nodemailer (API /api/send-email)
+      await sendEmail({
         to: "reservationballard@gmail.com",
-
-        message: {
-
-          subject: `⚠️ MODIFICACIÓN DE RESERVA: (${idModificar})`,
-
-          // Llamamos a la nueva función de modificaciones
-
-          html: generarHtmlModificacionAdmin(idModificar, datosModificar, costoDiferencia)
-
-        }
-
+        subject: subjectMod,
+        html: htmlMod
       });
 
-      // 👆 FIN DEL CÓDIGO NUEVO DE FIREBASE 👆
+      // 2. Respaldo en Firebase
+      try {
+        const correosRef = collection(db, "correos");
+        await addDoc(correosRef, {
+          to: "reservationballard@gmail.com",
+          message: {
+            subject: subjectMod,
+            html: htmlMod
+          }
+        });
+      } catch (errFbMod) {
+        console.error("Error guardando modificación en Firebase:", errFbMod);
+      }
 
 
 
@@ -7359,7 +7835,7 @@ export default function App() {
 
               setCarrito([]);
 
-              setDatosCliente({ clienteNombre: '', clienteApellidos: '', clienteTelefono: '', clienteEmail: '', paymentMethod: 'cash' });
+              setDatosCliente({ clienteNombre: '', clienteApellidos: '', clienteTelefono: '', clienteEmail: '', fechaLlegadaEstancia: '', fechaSalidaEstancia: '', paymentMethod: 'cash' });
 
               setNumConfirmacionGlobal('');
 
@@ -7668,15 +8144,9 @@ export default function App() {
 
 
 
-                    {/* Etiquetas Canónicas y hreflang (SEO Internacional) */}
+                    {/* Etiquetas Canónicas */}
 
                     <link rel="canonical" href="https://www.ballardtours.com/" />
-
-                    <link rel="alternate" hreflang="en" href="https://www.ballardtours.com/" />
-
-                    <link rel="alternate" hreflang="es" href="https://www.ballardtours.com/es" />
-
-                    <link rel="alternate" hreflang="x-default" href="https://www.ballardtours.com/" />
 
 
 
@@ -7752,11 +8222,11 @@ export default function App() {
 
                     <link rel="canonical" href="https://www.ballardtours.com/transportation/airport-shuttle-sjd" />
 
-                    <link rel="alternate" hreflang="en" href="https://www.ballardtours.com/transportation/airport-shuttle-sjd" />
-
-                    <link rel="alternate" hreflang="es" href="https://www.ballardtours.com/es/transportation/airport-shuttle-sjd" />
-
                     <meta property="og:title" content="Cabo Airport Transportation | Private Transfers Los Cabos | Ballard Tours" />
+
+                    <meta property="og:description" content="Exclusive reporter guide to Cabo airport transportation. Best private airport to hotel taxi & shuttles to Hyatt Ziva, Hard Rock, Cabo Azul, Paradisus & more." />
+
+                    <meta property="og:url" content="https://www.ballardtours.com/transportation/airport-shuttle-sjd" />
 
                     <meta property="og:image" content="https://www.ballardtours.com/private-transportation-sjd-airport-los-cabos-luxury.webp" />
 
@@ -7803,6 +8273,8 @@ export default function App() {
                           : 'Los Cabos Travel Report: Airport Transportation, Weather, and Resorts'}
 
                       </h1>
+
+                      <HeroReviewsBadge lang={lang} />
 
                       <p className="text-lg md:text-xl text-gray-200 font-medium italic drop-shadow-md">
 
@@ -8091,7 +8563,7 @@ export default function App() {
                             <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-blue-50 rounded-full flex items-center justify-center shadow-inner border border-blue-100"><Clock size={32} className="text-blue-900" /></div>
                             <div>
                               <h3 className="text-xl font-black text-gray-900 mb-2">{lang === 'es' ? 'Soporte en Línea 24/7' : '24 / 7 Online Support'}</h3>
-                              <p className="text-gray-600 leading-relaxed text-sm md:text-base">{lang === 'es' ? 'Nos esforzamos por responder lo más rápido posible. Contáctanos por WhatsApp al +52 624 139 3497 en cualquier momento.' : 'We strive to respond as quickly as possible. Reach out via WhatsApp at +52 624 139 3497 anytime for immediate assistance.'}</p>
+                              <p className="text-gray-600 leading-relaxed text-sm md:text-base">{lang === 'es' ? 'Nos esforzamos por responder lo más rápido posible. Contáctanos por WhatsApp al +52 612 194 3286 en cualquier momento.' : 'We strive to respond as quickly as possible. Reach out via WhatsApp at +52 612 194 3286 anytime for immediate assistance.'}</p>
                             </div>
                           </div>
                           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 text-center sm:text-left">
@@ -8146,6 +8618,11 @@ export default function App() {
                     <Helmet>
                       <title>Private Transportation from SJD Airport to {hotel.nombre}</title>
                       <meta name="description" content={`Book your private luxury transportation from SJD Airport to ${hotel.nombre}. Flat rates, bilingual drivers, and 100% private VIP service.`} />
+                      <link rel="canonical" href={`https://www.ballardtours.com/destinations/${hotel.slug}`} />
+                      <meta property="og:title" content={`Private Transportation from SJD Airport to ${hotel.nombre} | Ballard Tours`} />
+                      <meta property="og:description" content={`Book your private luxury transportation from SJD Airport to ${hotel.nombre}. Flat rates, bilingual drivers, and 100% private VIP service.`} />
+                      <meta property="og:url" content={`https://www.ballardtours.com/destinations/${hotel.slug}`} />
+                      <meta property="og:type" content="website" />
                       <script type="application/ld+json">
                         {`
                           {
@@ -8179,6 +8656,7 @@ export default function App() {
                         <h1 className="text-4xl md:text-6xl font-black mb-4 tracking-tight leading-tight">
                           {lang === 'es' ? `Transporte Privado de SJD a ${hotel.nombre}` : `SJD Airport Transportation to ${hotel.nombre}`}
                         </h1>
+                        <HeroReviewsBadge lang={lang} />
                         <p className="text-lg md:text-xl text-gray-300 font-medium">
                           {lang === 'es' ? 'Servicio Exclusivo en Luxury SUV y Sprinter' : 'Exclusive Private Transportation & Luxury SUV Service'}
                         </p>
@@ -8791,7 +9269,7 @@ export default function App() {
 
                               <h3 className="text-xl font-black text-gray-900 mb-2">{lang === 'es' ? 'Soporte en Línea 24/7' : '24 / 7 Online Support'}</h3>
 
-                              <p className="text-gray-600 leading-relaxed text-sm md:text-base">{lang === 'es' ? 'Nos esforzamos por responder lo más rápido posible. Contáctanos por WhatsApp al +52 624 139 3497 en cualquier momento.' : 'We strive to respond as quickly as possible. Reach out via WhatsApp at +52 624 139 3497 anytime for immediate assistance.'}</p>
+                              <p className="text-gray-600 leading-relaxed text-sm md:text-base">{lang === 'es' ? 'Nos esforzamos por responder lo más rápido posible. Contáctanos por WhatsApp al +52 612 194 3286 en cualquier momento.' : 'We strive to respond as quickly as possible. Reach out via WhatsApp at +52 612 194 3286 anytime for immediate assistance.'}</p>
 
                             </div>
 
@@ -8901,9 +9379,15 @@ export default function App() {
 
                     <link rel="canonical" href="https://www.ballardtours.com/blog" />
 
+                    <meta property="og:title" content="Los Cabos Travel Blog & Guides | Ballard Tours" />
+
+                    <meta property="og:description" content="Discover the best tips, transportation guides, and luxury excursions in Los Cabos. Read our latest articles and plan your perfect vacation." />
+
+                    <meta property="og:url" content="https://www.ballardtours.com/blog" />
+
+                    <meta property="og:type" content="website" />
+
                   </Helmet>
-
-
 
                   {/* Header del Hub de Posts */}
 
@@ -8915,6 +9399,8 @@ export default function App() {
 
                       <h1 className="text-4xl md:text-6xl font-black mb-4 tracking-tight">Los Cabos Insider Guides</h1>
 
+                      <HeroReviewsBadge lang={lang} />
+
                       <p className="text-lg md:text-xl text-blue-100 font-medium max-w-2xl mx-auto">
 
                         Your ultimate resource for transportation tips, resort guides, and unforgettable local experiences.
@@ -8925,17 +9411,13 @@ export default function App() {
 
                   </div>
 
-
-
                   {/* Grid de Tarjetas de Posts */}
 
                   <div className="max-w-7xl mx-auto px-4 -mt-10 relative z-20">
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
 
-
-
-                      {/* Tarjeta del Post 1 (El que acabamos de agregar) */}
+                      {/* Tarjeta del Post 1 */}
 
                       <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 flex flex-col">
 
@@ -8975,7 +9457,7 @@ export default function App() {
 
                           <div className="mt-auto pt-4 border-t border-gray-100">
 
-                            <Link to="/" onClick={() => window.scrollTo(0, 0)} className="text-blue-600 font-bold flex items-center hover:text-blue-800 transition-colors">
+                            <Link to="/cabo-airport-transportation" onClick={() => window.scrollTo(0, 0)} className="text-blue-600 font-bold flex items-center hover:text-blue-800 transition-colors">
 
                               Read Full Article <ChevronRight size={18} className="ml-1" />
 
@@ -8987,9 +9469,7 @@ export default function App() {
 
                       </div>
 
-
-
-                      {/* Tarjeta del Post 2 (Ejemplo para llenar la página) */}
+                      {/* Tarjeta del Post 2 */}
 
                       <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 flex flex-col">
 
@@ -9017,7 +9497,7 @@ export default function App() {
 
                           <h2 className="text-xl font-black text-gray-900 mb-3 leading-snug">
 
-                            Top 5 Luxury Experiences in Cabo San Lucas You Can't Miss
+                            Top 10 Luxury Experiences & Things to Do in Cabo San Lucas
 
                           </h2>
 
@@ -9041,9 +9521,7 @@ export default function App() {
 
                       </div>
 
-
-
-                      {/* Tarjeta del Post 3 (Ejemplo para llenar la página) */}
+                      {/* Tarjeta del Post 3 */}
 
                       <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 flex flex-col">
 
@@ -9095,135 +9573,107 @@ export default function App() {
 
                       </div>
 
+                      {/* Tarjeta del Post 4 */}
 
+                      <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 flex flex-col">
 
-                    </div>
+                        <div className="h-56 relative overflow-hidden bg-gray-200">
 
-                  </div>
+                          <img
 
-                </div>
+                            src={`${process.env.PUBLIC_URL}/suburban-airport-los-cabos-ballard-sjd.webp`}
 
-              } />
+                            alt="Cabo Airport Transportation Prices"
 
+                            className="w-full h-full object-cover"
 
+                          />
 
-              {/* Aquí agregaremos las demás URLs de hoteles, rutas y SEO */}
+                          <div className="absolute top-4 left-4 bg-blue-900 text-amber-400 text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
 
+                            Pricing Guide
 
+                          </div>
 
-              {/* 📚 URL 5: HUB DEL BLOG (tudominio.com/blog) */}
+                        </div>
 
-              <Route path="/blog" element={
+                        <div className="p-8 flex flex-col flex-grow">
 
-                <div className="animate-fade-in pb-20 bg-gray-50">
+                          <h2 className="text-xl font-black text-gray-900 mb-3 leading-snug">
 
-                  <Helmet>
+                            Cabo Airport Transportation Prices & Rates (2026 Guide)
 
-                    {/* Básicos */}
+                          </h2>
 
-                    <title>Los Cabos Travel Guide, Tips & Insider News | Ballard Tours</title>
+                          <p className="text-gray-500 text-sm leading-relaxed mb-6 line-clamp-3">
 
-                    <meta name="description" content="Discover the best travel tips, transportation guides, and luxury experiences in Los Cabos. Expert advice from Ballard Tours." />
+                            Budgeting for your Los Cabos vacation shouldn't involve guessing games at the airport taxi stand. Discover exact flat-rate zone pricing for San Jose del Cabo, the Corridor, and Cabo San Lucas.
 
+                          </p>
 
+                          <div className="mt-auto pt-4 border-t border-gray-100">
 
-                    {/* Canonical */}
+                            <Link to="/blog/cabo-airport-transportation-prices" onClick={() => window.scrollTo(0, 0)} className="text-blue-600 font-bold flex items-center hover:text-blue-800 transition-colors">
 
-                    <link rel="canonical" href="https://www.ballardtours.com/travel-guide" />
+                              Read Full Article <ChevronRight size={18} className="ml-1" />
 
-                    {/* hreflang para SEO Internacional */}
+                            </Link>
 
-                    <link rel="alternate" hreflang="en" href="https://www.ballardtours.com/" />
+                          </div>
 
-                    <link rel="alternate" hreflang="es" href="https://www.ballardtours.com/es" />
-
-                    <link rel="alternate" hreflang="x-default" href="https://www.ballardtours.com/" />
-
-
-
-                    {/* Open Graph (Facebook/WhatsApp) */}
-
-                    <meta property="og:title" content="Los Cabos Travel Guide, Tips & Insider News | Ballard Tours" />
-
-                    <meta property="og:description" content="Discover the best travel tips, transportation guides, and luxury experiences in Los Cabos. Expert advice from Ballard Tours." />
-
-                    <meta property="og:image" content="https://www.ballardtours.com/private-transportation-sjd-airport-los-cabos-luxury.webp" />
-
-                    <meta property="og:url" content="https://www.ballardtours.com/travel-guide" />
-
-                    <meta property="og:type" content="website" />
-
-                    {/* Idioma y Región */}
-
-                    <meta property="og:locale" content="en_US" />
-
-                    <meta property="og:locale:alternate" content="es_MX" />
-
-
-
-                    {/* Twitter / X Cards */}
-
-                    <meta name="twitter:card" content="summary_large_image" />
-
-                    <meta name="twitter:title" content="Los Cabos Travel Guide, Tips & Insider News | Ballard Tours" />
-
-                    <meta name="twitter:description" content="Discover the best travel tips, transportation guides, and luxury experiences in Los Cabos. Expert advice from Ballard Tours." />
-
-                    <meta name="twitter:image" content="https://www.ballardtours.com/private-transportation-sjd-airport-los-cabos-luxury.webp" />
-
-                  </Helmet>
-
-
-
-                  <div className="bg-blue-900 text-white pt-24 pb-16 px-4 text-center rounded-b-[3rem] shadow-xl">
-
-                    <h1 className="text-4xl md:text-5xl font-black mb-4 tracking-tight">Los Cabos Insider Guide</h1>
-
-                    <p className="text-lg text-blue-100 max-w-2xl mx-auto">Expert tips, transportation guides, and local secrets to make your Cabo vacation unforgettable.</p>
-
-                  </div>
-
-
-
-                  <div className="max-w-6xl mx-auto px-4 mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-
-                    {/* Tarjeta de Artículo 1 */}
-
-                    <Link to="/blog/uber-vs-private-transportation-cabo" className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all group flex flex-col">
-
-                      <div className="h-48 bg-gray-200 relative overflow-hidden">
-
-                        <img src="https://images.unsplash.com/photo-1549558549-415fe4c37b60?q=80&w=800" alt="Cabo Transportation" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-
-                        <div className="absolute top-4 left-4 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full">Transportation Guide</div>
+                        </div>
 
                       </div>
 
-                      <div className="p-6 flex flex-col flex-grow">
+                      {/* Tarjeta del Post 5 */}
 
-                        <h2 className="text-xl font-bold text-gray-900 mb-3 group-hover:text-blue-600 transition-colors">Uber vs. Private Transportation in Los Cabos (2026 Guide)</h2>
+                      <div className="bg-white rounded-3xl shadow-lg border border-gray-100 overflow-hidden hover:-translate-y-2 hover:shadow-2xl transition-all duration-300 flex flex-col">
 
-                        <p className="text-gray-500 text-sm mb-4 flex-grow line-clamp-3">Wondering if you can use Uber at the Cabo Airport? Compare prices, safety, and reliability between rideshares and private SUVs.</p>
+                        <div className="h-56 relative overflow-hidden bg-gray-200">
 
-                        <div className="text-blue-900 font-bold text-sm flex items-center">Read Article <ChevronRight size={16} className="ml-1" /></div>
+                          <img
 
-                      </div>
+                            src={`${process.env.PUBLIC_URL}/private-transportation-nobu-hotel-los-cabos.webp`}
 
-                    </Link>
+                            alt="How to Get from SJD Airport to Cabo San Lucas"
 
+                            className="w-full h-full object-cover"
 
+                          />
 
-                    {/* Tarjeta Placeholder 2 (Puedes duplicar esto para futuros artículos) */}
+                          <div className="absolute top-4 left-4 bg-orange-600 text-white text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider shadow-md">
 
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden opacity-70 flex flex-col">
+                            Route Logistics
 
-                      <div className="h-48 bg-gray-200 flex items-center justify-center text-gray-400 font-bold">Coming Soon</div>
+                          </div>
 
-                      <div className="p-6 flex flex-col flex-grow">
+                        </div>
 
-                        <h2 className="text-xl font-bold text-gray-900 mb-3">Top 10 Ultra-Luxury Resorts in Los Cabos</h2>
+                        <div className="p-8 flex flex-col flex-grow">
 
-                        <p className="text-gray-500 text-sm mb-4">Discover where celebrities stay and the best premium accommodations in Baja.</p>
+                          <h2 className="text-xl font-black text-gray-900 mb-3 leading-snug">
+
+                            How to Get from SJD Airport to Cabo San Lucas (Best Options)
+
+                          </h2>
+
+                          <p className="text-gray-500 text-sm leading-relaxed mb-6 line-clamp-3">
+
+                            Landed at SJD International Airport and heading to Cabo San Lucas? Compare distance, highway travel times, private SUVs, and shuttles to make your arrival effortless.
+
+                          </p>
+
+                          <div className="mt-auto pt-4 border-t border-gray-100">
+
+                            <Link to="/blog/how-to-get-from-sjd-airport-to-cabo-san-lucas" onClick={() => window.scrollTo(0, 0)} className="text-blue-600 font-bold flex items-center hover:text-blue-800 transition-colors">
+
+                              Read Full Article <ChevronRight size={18} className="ml-1" />
+
+                            </Link>
+
+                          </div>
+
+                        </div>
 
                       </div>
 
@@ -9251,21 +9701,9 @@ export default function App() {
 
                     <meta name="description" content="Wondering if you can use Uber at the Cabo Airport? Compare prices, safety, and reliability between Uber and private transportation in Los Cabos." />
 
+                    {/* Canonical */}
 
-
-                    {/* Canonical - ¡Ojo! Cambia la URL por la ruta real de tu artículo */}
-
-                    <link rel="canonical" href="https://www.ballardtours.com/blog/uber-vs-private-transportation-los-cabos" />
-
-                    {/* hreflang para SEO Internacional */}
-
-                    <link rel="alternate" hreflang="en" href="https://www.ballardtours.com/" />
-
-                    <link rel="alternate" hreflang="es" href="https://www.ballardtours.com/es" />
-
-                    <link rel="alternate" hreflang="x-default" href="https://www.ballardtours.com/" />
-
-
+                    <link rel="canonical" href="https://www.ballardtours.com/blog/uber-vs-private-transportation-cabo" />
 
                     {/* Open Graph (Facebook/WhatsApp) */}
 
@@ -9275,9 +9713,9 @@ export default function App() {
 
                     <meta property="og:image" content="https://www.ballardtours.com/uber-vs-private-transportation-los-cabos.webp" />
 
-                    <meta property="og:url" content="https://www.ballardtours.com/blog/uber-vs-private-transportation-los-cabos" />
+                    <meta property="og:url" content="https://www.ballardtours.com/blog/uber-vs-private-transportation-cabo" />
 
-                    <meta property="og:type" content="article" /> {/* 👈 Cambiado a "article" para blogs */}
+                    <meta property="og:type" content="article" />
 
                     {/* Idioma y Región */}
 
@@ -9689,16 +10127,6 @@ export default function App() {
 
                     <link rel="canonical" href="https://www.ballardtours.com/cabo-airport-transportation" />
 
-                    {/* hreflang para SEO Internacional */}
-
-                    <link rel="alternate" hreflang="en" href="https://www.ballardtours.com/" />
-
-                    <link rel="alternate" hreflang="es" href="https://www.ballardtours.com/es" />
-
-                    <link rel="alternate" hreflang="x-default" href="https://www.ballardtours.com/" />
-
-
-
                     {/* Open Graph (Facebook/WhatsApp) */}
 
                     <meta property="og:title" content="Cabo Airport Transportation | Private Airport Transfer Los Cabos" />
@@ -9750,6 +10178,8 @@ export default function App() {
                         Cabo Airport Transportation & Premium Chauffeur Services
 
                       </h1>
+
+                      <HeroReviewsBadge lang={lang} />
 
                       <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto mb-12 font-light">
 
@@ -10009,7 +10439,7 @@ export default function App() {
 
               {/* 🌊 GENERADOR DINÁMICO DE TOURS ESTRELLA */}
 
-              {toursLandingPages.map((tour) => (
+              {allToursLandingRoutes.map((tour) => (
 
                 <Route key={tour.slug} path={`/tours/${tour.slug}`} element={
 
@@ -10025,15 +10455,7 @@ export default function App() {
 
                       {/* URL Absoluta Canónica */}
 
-                      <link rel="canonical" href={`https://www.ballardtours.com/tours/${tour.slug}`} />
-
-                      {/* hreflang para SEO Internacional */}
-
-                      <link rel="alternate" hreflang="en" href="https://www.ballardtours.com/" />
-
-                      <link rel="alternate" hreflang="es" href="https://www.ballardtours.com/es" />
-
-                      <link rel="alternate" hreflang="x-default" href="https://www.ballardtours.com/" />
+                      <link rel="canonical" href={`https://www.ballardtours.com/tours/${tour.canonicalSlug || tour.slug}`} />
 
 
 
@@ -10045,7 +10467,7 @@ export default function App() {
 
                       <meta property="og:image" content={tour.imageUrl || tour.imagenUrl} />
 
-                      <meta property="og:url" content={`https://www.ballardtours.com/tours/${tour.slug}`} />
+                      <meta property="og:url" content={`https://www.ballardtours.com/tours/${tour.canonicalSlug || tour.slug}`} />
 
                       <meta property="og:type" content="article" />
 
@@ -10208,6 +10630,8 @@ export default function App() {
                           {tour.nombre}
 
                         </h1>
+
+                        <HeroReviewsBadge lang={lang} />
 
                         <p className="text-xl text-gray-100 max-w-2xl mx-auto font-medium drop-shadow-md">
 
@@ -10625,7 +11049,7 @@ export default function App() {
 
                     {/* ========================================================================= */}
 
-                    {tour.slug === 'san-jose-del-cabo-art-walk' && (
+                    {(tour.slug === 'san-jose-del-cabo-art-walk' || tour.slug === 'san-jose-del-cabo-art-walk-tour') && (
 
                       <div className="border-t border-gray-200 pt-16 max-w-4xl mx-auto px-4 mt-8">
 
@@ -10765,7 +11189,7 @@ export default function App() {
 
                     {/* ========================================================================= */}
 
-                    {tour.slug === 'clear-boat-tour-cabo-san-lucas-arch' && (
+                    {(tour.slug === 'clear-boat-tour-cabo-san-lucas-arch' || tour.slug === 'clear-boat-tour-cabo-arch') && (
 
                       <div className="border-t border-gray-200 pt-16 max-w-4xl mx-auto px-4 mt-8">
 
@@ -10913,7 +11337,7 @@ export default function App() {
 
                     {/* ========================================================================= */}
 
-                    {tour.slug === 'vip-snorkeling-sea-scooter-cabo-san-lucas' && (
+                    {(tour.slug === 'vip-snorkeling-sea-scooter-cabo-san-lucas' || tour.slug === 'cabo-san-lucas-snorkel-tour') && (
 
                       <div className="border-t border-gray-200 pt-16 max-w-4xl mx-auto px-4 mt-8">
 
@@ -11359,19 +11783,9 @@ export default function App() {
 
 
 
-                    {/* Canonical - Ajusta la URL según la ruta exacta de tu artículo */}
+                    {/* Canonical */}
 
-                    <link rel="canonical" href="https://www.ballardtours.com/blog/top-10-things-to-do-in-cabo-san-lucas" />
-
-                    {/* hreflang para SEO Internacional */}
-
-                    <link rel="alternate" hreflang="en" href="https://www.ballardtours.com/" />
-
-                    <link rel="alternate" hreflang="es" href="https://www.ballardtours.com/es" />
-
-                    <link rel="alternate" hreflang="x-default" href="https://www.ballardtours.com/" />
-
-
+                    <link rel="canonical" href="https://www.ballardtours.com/things-to-do-in-cabo-san-lucas" />
 
                     {/* Open Graph (Facebook/WhatsApp) */}
 
@@ -11381,7 +11795,7 @@ export default function App() {
 
                     <meta property="og:image" content="https://www.ballardtours.com/private-transportation-sjd-airport-los-cabos-luxury.webp" />
 
-                    <meta property="og:url" content="https://www.ballardtours.com/blog/top-10-things-to-do-in-cabo-san-lucas" />
+                    <meta property="og:url" content="https://www.ballardtours.com/things-to-do-in-cabo-san-lucas" />
 
                     <meta property="og:type" content="article" /> {/* 👈 Declarado como artículo */}
 
@@ -11426,6 +11840,8 @@ export default function App() {
                         Ultimate Guide to Things to Do in Cabo San Lucas
 
                       </h1>
+
+                      <HeroReviewsBadge lang={lang} />
 
                       <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto mb-12 font-light">
 
@@ -11677,7 +12093,25 @@ export default function App() {
 
               <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
 
+              <Route path="/privacy-policy" element={<PrivacyPolicyPage lang={lang} />} />
 
+              <Route path="/faqs" element={<FaqsPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} />} />
+
+              <Route path="/transportation/luxury-suv-service" element={<LuxurySuvPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} setReserva={setReserva} />} />
+
+              <Route path="/transportation/group-sprinter-van-shuttle" element={<GroupVanPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} setReserva={setReserva} />} />
+
+              <Route path="/transportation/dinner-and-restaurants" element={<DinnerTransfersPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setSubCategoria={setSubCategoria} setVistaEspecial={setVistaEspecial} setPaso={setPaso} setReserva={setReserva} />} />
+
+              <Route path="/dinners" element={<DinnerTransfersPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setSubCategoria={setSubCategoria} setVistaEspecial={setVistaEspecial} setPaso={setPaso} setReserva={setReserva} />} />
+
+              <Route path="/restaurants/:slug" element={<RestaurantSeoPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setSubCategoria={setSubCategoria} setVistaEspecial={setVistaEspecial} setPaso={setPaso} setReserva={setReserva} agregarAlCombo={agregarAlCombo} />} />
+
+              <Route path="/transportation/golf-course-transfers" element={<GolfTransfersPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} setReserva={setReserva} />} />
+
+              <Route path="/transportation/hotel-to-hotel-transfers" element={<HotelToHotelPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} setReserva={setReserva} />} />
+
+              <Route path="/transportation/nightlife-private-driver" element={<NightlifeTransfersPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} setReserva={setReserva} />} />
 
               <Route path="/about-us" element={<AboutUs lang={lang} />} />
 
@@ -11697,7 +12131,31 @@ export default function App() {
 
               <Route path="/tours" element={<ToursPage lang={lang} />} />
 
-
+              {/* RUTAS DE YATES PRIVADOS Y ALIAS SEO */}
+              <Route path="/yachts" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/yachts/:slug" element={<YachtCharterPage lang={lang} />} />
+              <Route path="/cabo-yacht-charters" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/luxury-yacht-charter-cabo-san-lucas" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/private-yacht-rental-los-cabos" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/superyacht-charter-cabo-san-lucas" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/cabo-arch-sunset-yacht-cruise" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/cabo-yacht-charter-with-transportation" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/renta-de-yates-de-lujo-en-los-cabos" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/alquiler-de-yates-privados-cabo-san-lucas" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/cabo-yacht-charters-baja-therapy" element={<YachtCharterPage lang={lang} yachtSlug="baja-therapy" />} />
+              <Route path="/luxury-yacht-charter-cabo-san-lucas-baja-therapy" element={<YachtCharterPage lang={lang} yachtSlug="baja-therapy" />} />
+              <Route path="/cabo-yacht-charters-la-dolce-vita" element={<YachtCharterPage lang={lang} yachtSlug="la-dolce-vita" />} />
+              <Route path="/luxury-yacht-charter-cabo-san-lucas-la-dolce-vita" element={<YachtCharterPage lang={lang} yachtSlug="la-dolce-vita" />} />
+              <Route path="/cabo-yacht-charters-papillon-9" element={<YachtCharterPage lang={lang} yachtSlug="papillon-9" />} />
+              <Route path="/luxury-yacht-charter-cabo-san-lucas-papillon-9" element={<YachtCharterPage lang={lang} yachtSlug="papillon-9" />} />
+              <Route path="/cabo-yacht-charters-contessa" element={<YachtCharterPage lang={lang} yachtSlug="contessa" />} />
+              <Route path="/luxury-yacht-charter-cabo-san-lucas-contessa" element={<YachtCharterPage lang={lang} yachtSlug="contessa" />} />
+              <Route path="/cabo-yacht-charters-neoprene" element={<YachtCharterPage lang={lang} yachtSlug="neoprene" />} />
+              <Route path="/luxury-yacht-charter-cabo-san-lucas-neoprene" element={<YachtCharterPage lang={lang} yachtSlug="neoprene" />} />
+              <Route path="/cabo-yacht-charters-aquaholic" element={<YachtCharterPage lang={lang} yachtSlug="aquaholic" />} />
+              <Route path="/luxury-yacht-charter-cabo-san-lucas-aquaholic" element={<YachtCharterPage lang={lang} yachtSlug="aquaholic" />} />
+              <Route path="/cabo-yacht-charters-sovereign" element={<YachtCharterPage lang={lang} yachtSlug="sovereign" />} />
+              <Route path="/luxury-yacht-charter-cabo-san-lucas-sovereign" element={<YachtCharterPage lang={lang} yachtSlug="sovereign" />} />
 
               {/* 👇 AQUÍ PEGAS TU NUEVA RUTA DE DESTINOS 👇 */}
 

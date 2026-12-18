@@ -13,6 +13,7 @@ import {
     Compass
 } from 'lucide-react';
 import { FAQSection } from './FAQSection';
+import { HeroReviewsBadge } from './HeroReviewsBadge';
 
 export default function Fleet({ lang = 'es' }) {
     useEffect(() => {
@@ -152,6 +153,7 @@ export default function Fleet({ lang = 'es' }) {
                     <h1 className="text-4xl md:text-6xl font-black mb-6 tracking-tight drop-shadow-md">
                         {t.title}
                     </h1>
+                    <HeroReviewsBadge lang={lang} />
                 </div>
             </div>
 
@@ -224,7 +226,7 @@ export default function Fleet({ lang = 'es' }) {
                             <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 bg-blue-50 rounded-full flex items-center justify-center shadow-inner border border-blue-100"><Clock size={32} className="text-blue-900" /></div>
                             <div>
                                 <h3 className="text-xl font-black text-gray-900 mb-2">{lang === 'es' ? 'Soporte en Línea 24/7' : '24 / 7 Online Support'}</h3>
-                                <p className="text-gray-600 leading-relaxed text-sm md:text-base">{lang === 'es' ? 'Nos esforzamos por responder lo más rápido posible. Contáctanos por WhatsApp al +52 624 139 3497 en cualquier momento.' : 'We strive to respond as quickly as possible. Reach out via WhatsApp at +52 624 139 3497 anytime for immediate assistance.'}</p>
+                                <p className="text-gray-600 leading-relaxed text-sm md:text-base">{lang === 'es' ? 'Nos esforzamos por responder lo más rápido posible. Contáctanos por WhatsApp al +52 612 194 3286 en cualquier momento.' : 'We strive to respond as quickly as possible. Reach out via WhatsApp at +52 612 194 3286 anytime for immediate assistance.'}</p>
                             </div>
                         </div>
                         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-6 text-center sm:text-left">
@@ -309,10 +311,10 @@ export default function Fleet({ lang = 'es' }) {
                             <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/atv-off-road-adventure-cabo" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">ATV Off-Road Adventure</Link></li>
                             <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/cabo-san-lucas-snorkel-tour" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Cabo San Lucas Snorkel Tour</Link></li>
                             <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/camel-safari-tour-cabo-san-lucas" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Camel Safari Tour</Link></li>
-                            <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/clear-boat-tour-cabo-san-lucas-arch" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Clear Boat Tour to the Arch</Link></li>
-                            <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/espiritu-santo-island-tour-from-cabo" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Espiritu Santo Island Tour</Link></li>
+                            <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/clear-boat-tour-cabo-arch" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Clear Boat Tour to the Arch</Link></li>
+                            <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/espiritu-santo-island-tour-from-la-paz" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Espiritu Santo Island Tour</Link></li>
                             <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/pirate-ship-sunset-tour-cabo" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Pirate Ship Sunset Tour</Link></li>
-                            <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/san-jose-del-cabo-art-walk" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">San Jose del Cabo Art Walk</Link></li>
+                            <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/san-jose-del-cabo-art-walk-tour" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">San Jose del Cabo Art Walk</Link></li>
                             <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/sunset-fajita-cruise-cabo" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Sunset Fajita Cruise</Link></li>
                             <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/sunset-sessions-cabo-cruise" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Sunset Sessions Cruise</Link></li>
                             <li className="flex items-start gap-2"><span className="text-orange-500 font-bold">•</span><Link to="/tours/swim-with-whale-sharks-la-paz-cabo" onClick={() => window.scrollTo(0, 0)} className="text-orange-600 hover:underline">Swim with Whale Sharks</Link></li>
