@@ -46,6 +46,8 @@ import { db } from './firebase';
 
 import { sendEmail } from './utils/sendEmail';
 
+import { getNextReservationNumber } from './utils/reservationCounter';
+
 import { FAQSection } from './FAQSection';
 import { HeroReviewsBadge } from './HeroReviewsBadge';
 
@@ -201,6 +203,13 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
   // 2. Extraer datos generales
 
   const pasajeros = item.config?.pasajeros || item.extrasEspeciales?.cenaPax || item.extrasEspeciales?.hotelPax || item.extrasEspeciales?.golfPax || item.extrasEspeciales?.nightlifePax || item.config?.hhPax || 'N/A';
+
+  const fechaLlegadaItem = item.config?.fechaLlegada || item.config?.fechaTour || datosCliente.fechaLlegadaEstancia || '';
+  const fechaSalidaItem = item.config?.fechaSalida || datosCliente.fechaSalidaEstancia || '';
+  const fechaActividadItem = item.config?.fechaActividad || ((item.servicio === 'tours' || item.tipoEspecial) ? (item.config?.fechaLlegada || item.config?.fechaTour || '') : '');
+
+  const fechaLlegadaFinal = fechaLlegadaItem || 'No especificada';
+  const fechaSalidaFinal = fechaSalidaItem || 'No especificada';
 
 
 
@@ -381,9 +390,31 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
 
 
 
-  // D) PASAJEROS TOTALES
+  // D) FECHAS DEL CLIENTE Y PASAJEROS TOTALES
 
   logisticaHtml += `
+
+    <tr style="border-bottom: 1px solid #f8fafc; background-color: #eff6ff;">
+
+      <td style="padding: 10px 8px; font-size: 14px; color: #1e3a8a; font-weight: 700; width: 40%; vertical-align: top;">🛬 Fecha de Llegada Cliente:</td>
+
+      <td style="padding: 10px 8px; font-size: 14px; font-weight: 800; color: #1e3a8a; width: 60%; vertical-align: top; text-align: right;">${fechaLlegadaFinal}</td>
+
+    </tr>
+
+    <tr style="border-bottom: 1px solid #f8fafc; background-color: #fff7ed;">
+
+      <td style="padding: 10px 8px; font-size: 14px; color: #c2410c; font-weight: 700; width: 40%; vertical-align: top;">🛫 Fecha de Salida Cliente:</td>
+
+      <td style="padding: 10px 8px; font-size: 14px; font-weight: 800; color: #c2410c; width: 60%; vertical-align: top; text-align: right;">${fechaSalidaFinal}</td>
+
+    </tr>
+
+    ${fechaActividadItem ? `
+    <tr style="border-bottom: 1px solid #f8fafc;">
+      <td style="padding: 10px 0; font-size: 14px; color: #047857; font-weight: 700; width: 40%; vertical-align: top;">📅 Fecha de la Actividad / Servicio:</td>
+      <td style="padding: 10px 0; font-size: 14px; font-weight: 800; color: #047857; width: 60%; vertical-align: top; text-align: right;">${fechaActividadItem}</td>
+    </tr>` : ''}
 
     <tr style="border-bottom: 1px solid #f8fafc;">
 
@@ -469,11 +500,13 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
 
         <div style="background-color: #1e3a8a; padding: 35px 30px; text-align: center; color: #ffffff;">
 
-          <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">Notificación de Web</span>
+          <span style="display: inline-block; background-color: #fbbf24; color: #0f172a; padding: 6px 16px; border-radius: 20px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">🌐 RESERVA PÁGINA: BALLARD TOURS</span>
 
-          <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">¡Nuevo Servicio Recibido!</h1>
+          <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">¡Nuevo Servicio Recibido! (#${numConfirmacion})</h1>
 
           <p style="margin: 5px 0 0 0; opacity: 0.9; font-size: 15px;">${item.titulo || 'N/A'}</p>
+
+          <p style="margin: 6px 0 0 0; font-size: 12px; color: #bfdbfe; font-weight: 600;">Sitio Web Oficial: www.ballardtours.com</p>
 
         </div>
 
@@ -489,11 +522,19 @@ const generarHtmlCorreoAdmin = (item, datosCliente, numConfirmacion) => {
 
             <tbody>
 
+              <tr style="border-bottom: 1px solid #f8fafc; background-color: #fef9c3;">
+
+                <td style="padding: 10px 8px; font-size: 14px; color: #854d0e; font-weight: 700; width: 40%; vertical-align: top;">Página de Origen:</td>
+
+                <td style="padding: 10px 8px; font-size: 14px; font-weight: 900; color: #854d0e; width: 60%; vertical-align: top; text-align: right;">BALLARD TOURS (www.ballardtours.com)</td>
+
+              </tr>
+
               <tr style="border-bottom: 1px solid #f8fafc;">
 
-                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%; vertical-align: top;">N° de Confirmación:</td>
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%; vertical-align: top;">N° de Reserva / Confirmación:</td>
 
-                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #1e3a8a; width: 60%; vertical-align: top; text-align: right;">${numConfirmacion}</td>
+                <td style="padding: 10px 0; font-size: 16px; font-weight: 900; color: #1e3a8a; width: 60%; vertical-align: top; text-align: right;">#${numConfirmacion}</td>
 
               </tr>
 
@@ -659,6 +700,10 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
 
   const pickup = item.flightInfo?.horaPickUp || item.extrasEspeciales?.cenaHora || item.extrasEspeciales?.hotelHora || item.extrasEspeciales?.golfHora || item.extrasEspeciales?.nightlifeHora || item.config?.hhHora || 'N/A';
 
+  const fechaLlegadaCliente = item.config?.fechaLlegada || item.config?.fechaTour || datosCliente.fechaLlegadaEstancia || 'No especificada';
+  const fechaSalidaCliente = item.config?.fechaSalida || datosCliente.fechaSalidaEstancia || 'No especificada';
+  const fechaActividadCliente = item.config?.fechaActividad || ((item.servicio === 'tours' || item.tipoEspecial) ? (item.config?.fechaLlegada || item.config?.fechaTour || '') : '');
+
   const extrasCliente = [];
   if (Number(item.config?.carSeat || item.detalles?.extras?.carSeat || 0) > 0) extrasCliente.push(`${item.config?.carSeat || item.detalles?.extras?.carSeat}x Car Seat (Silla de Auto)`);
   if (Number(item.config?.babySeat || item.detalles?.extras?.babySeat || 0) > 0) extrasCliente.push(`${item.config?.babySeat || item.detalles?.extras?.babySeat}x Baby Seat (Silla de Bebé)`);
@@ -736,7 +781,7 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
 
         <div style="${bgStyle} padding: 40px 30px; text-align: center; color: #ffffff;">
 
-          <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">Confirmación Oficial</span><br/>
+          <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); backdrop-filter: blur(4px); color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px;">Confirmación Oficial · BALLARD TOURS</span><br/>
 
           ${headerText}
 
@@ -760,9 +805,17 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
 
               <tr style="border-bottom: 1px solid #f8fafc;">
 
-                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">N° de Confirmación:</td>
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">Sitio Oficial:</td>
 
-                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #1e3a8a; width: 60%; text-align: right;">${numConfirmacion}</td>
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 800; color: #1e3a8a; width: 60%; text-align: right;">BALLARD TOURS (www.ballardtours.com)</td>
+
+              </tr>
+
+              <tr style="border-bottom: 1px solid #f8fafc;">
+
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">N° de Reserva:</td>
+
+                <td style="padding: 10px 0; font-size: 16px; font-weight: 900; color: #1e3a8a; width: 60%; text-align: right;">#${numConfirmacion}</td>
 
               </tr>
 
@@ -773,6 +826,28 @@ const generarHtmlCorreoCliente = (item, datosCliente, numConfirmacion) => {
                 <td style="padding: 10px 0; font-size: 14px; font-weight: 600; color: #1e293b; width: 60%; text-align: right;">${item.subtitulo || 'N/A'}</td>
 
               </tr>
+
+              <tr style="border-bottom: 1px solid #f8fafc;">
+
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">Fecha de Llegada:</td>
+
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #1e293b; width: 60%; text-align: right;">${fechaLlegadaCliente}</td>
+
+              </tr>
+
+              <tr style="border-bottom: 1px solid #f8fafc;">
+
+                <td style="padding: 10px 0; font-size: 14px; color: #64748b; width: 40%;">Fecha de Salida:</td>
+
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 700; color: #1e293b; width: 60%; text-align: right;">${fechaSalidaCliente}</td>
+
+              </tr>
+
+              ${fechaActividadCliente ? `
+              <tr style="border-bottom: 1px solid #f8fafc;">
+                <td style="padding: 10px 0; font-size: 14px; color: #047857; font-weight: 700; width: 40%;">Fecha de Actividad / Servicio:</td>
+                <td style="padding: 10px 0; font-size: 14px; font-weight: 800; color: #047857; width: 60%; text-align: right;">${fechaActividadCliente}</td>
+              </tr>` : ''}
 
               <tr style="border-bottom: 1px solid #f8fafc;">
 
@@ -895,11 +970,11 @@ const generarHtmlModificacionAdmin = (idModificar, datosModificar, costoDiferenc
 
         <div style="background-color: #ea580c; padding: 35px 30px; text-align: center; color: #ffffff;">
 
-          <span style="display: inline-block; background-color: rgba(255, 255, 255, 0.2); color: #ffffff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">Alerta de Actualización</span>
+          <span style="display: inline-block; background-color: #fbbf24; color: #0f172a; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">🌐 BALLARD TOURS · Alerta de Actualización</span>
 
           <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">El Cliente Modificó su Reserva</h1>
 
-          <p style="margin: 5px 0 0 0; font-weight: 900; font-size: 18px; tracking-widest">${idModificar}</p>
+          <p style="margin: 5px 0 0 0; font-weight: 900; font-size: 18px; tracking-widest">#${idModificar}</p>
 
         </div>
 
@@ -1244,13 +1319,21 @@ const HotelSidebarWidget = ({ hotel, lang, reserva, setReserva, zonas, hoteles, 
 
             <div>
 
-              <label className="block text-[9px] font-black text-blue-900 uppercase tracking-widest mb-1.5">{lang === 'es' ? 'Llegada' : 'Arrival Date'}</label>
+              <label className="block text-[9px] font-black text-blue-900 uppercase tracking-widest mb-1.5">{lang === 'es' ? 'Fecha Llegada' : 'Arrival Date'}</label>
 
               <input type="date" name="fechaLlegada" value={reserva.fechaLlegada || ''} onChange={handleChange} className="w-full bg-white border-2 border-gray-100 focus:border-blue-900 rounded-lg px-3 py-2 outline-none text-gray-800 font-bold text-xs transition-colors" />
 
             </div>
 
             <div>
+
+              <label className="block text-[9px] font-black text-blue-900 uppercase tracking-widest mb-1.5">{lang === 'es' ? 'Fecha Salida' : 'Departure Date'}</label>
+
+              <input type="date" name="fechaSalida" value={reserva.fechaSalida || ''} onChange={handleChange} className="w-full bg-white border-2 border-gray-100 focus:border-blue-900 rounded-lg px-3 py-2 outline-none text-gray-800 font-bold text-xs transition-colors" />
+
+            </div>
+
+            <div className="col-span-2">
 
               <label className="block text-[9px] font-black text-blue-900 uppercase tracking-widest mb-1.5">{lang === 'es' ? 'Pasajeros' : 'Passengers'}</label>
 
@@ -1532,6 +1615,8 @@ export default function App() {
 
     clienteNombre: '', clienteApellidos: '', clienteTelefono: '', clienteEmail: '',
 
+    fechaLlegadaEstancia: '', fechaSalidaEstancia: '',
+
     paymentMethod: 'cash'
 
   });
@@ -1664,7 +1749,7 @@ export default function App() {
 
     hotelId: '', zonaId: '', pasajeros: 1, vehiculo: 'suburban', tourId: '',
 
-    fechaLlegada: '', fechaSalida: '', participantes: [{ nombre: '', apellido: '', edad: '' }],
+    fechaLlegada: '', fechaSalida: '', fechaActividad: '', participantes: [{ nombre: '', apellido: '', edad: '' }],
 
     carSeat: 0, babySeat: 0, boosterSeat: 0, shoppingStop: false,
 
@@ -1686,7 +1771,7 @@ export default function App() {
 
       hotelId: '', zonaId: '', pasajeros: 1, vehiculo: 'suburban', tourId: '',
 
-      fechaLlegada: '', fechaSalida: '', participantes: [{ nombre: '', apellido: '', edad: '' }],
+      fechaLlegada: '', fechaSalida: '', fechaActividad: '', participantes: [{ nombre: '', apellido: '', edad: '' }],
 
       carSeat: 0, babySeat: 0, boosterSeat: 0, shoppingStop: false,
 
@@ -2192,9 +2277,15 @@ export default function App() {
 
 
 
-    setCarrito([...carrito, newItem]);
+    if (r.fechaLlegada || r.fechaSalida) {
+      setDatosCliente(prev => ({
+        ...prev,
+        fechaLlegadaEstancia: prev.fechaLlegadaEstancia || r.fechaLlegada || '',
+        fechaSalidaEstancia: prev.fechaSalidaEstancia || r.fechaSalida || '',
+      }));
+    }
 
-    toast.info('Servicio eliminado del combo');
+    setCarrito([...carrito, newItem]);
 
     limpiarFormularioActivo();
 
@@ -2294,6 +2385,10 @@ export default function App() {
 
     if (!basicos) return false;
 
+    const arrivalGlobal = datosCliente.fechaLlegadaEstancia || carrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada || '';
+    const departureGlobal = datosCliente.fechaSalidaEstancia || carrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida || '';
+    if (!arrivalGlobal || !departureGlobal) return false;
+
 
 
     return carrito.every(item => {
@@ -2329,6 +2424,16 @@ export default function App() {
 
 
   const procederAlPago = () => {
+
+    const prefillLlegada = datosCliente.fechaLlegadaEstancia || carrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada || '';
+    const prefillSalida = datosCliente.fechaSalidaEstancia || carrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida || '';
+    if (prefillLlegada || prefillSalida) {
+      setDatosCliente(prev => ({
+        ...prev,
+        fechaLlegadaEstancia: prev.fechaLlegadaEstancia || prefillLlegada,
+        fechaSalidaEstancia: prev.fechaSalidaEstancia || prefillSalida,
+      }));
+    }
 
     setVerCarrito(false);
 
@@ -2380,6 +2485,15 @@ export default function App() {
     const emailCliente = (currentDatosCliente.clienteEmail || currentDatosCliente.email || '').trim() || paypalPayerEmail;
     const metodoReal = metodoOverride || currentDatosCliente.paymentMethod;
 
+    const fechaLlegadaGlobalFinal =
+      currentDatosCliente.fechaLlegadaEstancia ||
+      currentCarrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada ||
+      '';
+    const fechaSalidaGlobalFinal =
+      currentDatosCliente.fechaSalidaEstancia ||
+      currentCarrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida ||
+      '';
+
     const datosFinalesCliente = {
       ...currentDatosCliente,
       clienteNombre: nombreCliente,
@@ -2388,13 +2502,23 @@ export default function App() {
       apellidos: apellidosCliente,
       clienteEmail: emailCliente,
       email: emailCliente,
+      fechaLlegadaEstancia: fechaLlegadaGlobalFinal,
+      fechaSalidaEstancia: fechaSalidaGlobalFinal,
       paymentMethod: metodoReal,
       ...(paypalOrderId ? { paypalOrderId } : {}),
       ...(paypalPayerEmail ? { paypalPayerEmail } : {}),
       ...(paypalAmount ? { paypalAmount } : {})
     };
 
-    let itemsConfirmados = [...(currentCarrito || [])];
+    let itemsConfirmados = [...(currentCarrito || [])].map(it => ({
+      ...it,
+      sitioOrigen: 'BALLARD TOURS (www.ballardtours.com)',
+      config: {
+        ...(it.config || {}),
+        fechaLlegada: it.config?.fechaLlegada || fechaLlegadaGlobalFinal,
+        fechaSalida: it.config?.fechaSalida || fechaSalidaGlobalFinal,
+      },
+    }));
     if (itemsConfirmados.length === 0) {
       itemsConfirmados = [{
         id: `paypal-${Date.now()}`,
@@ -2421,7 +2545,10 @@ export default function App() {
 
     setProcesandoPago(true);
 
-    const nuevoNumConfirmacion = Math.random().toString(36).substr(2, 8).toUpperCase();
+    const nuevoNumConfirmacion = await getNextReservationNumber({
+      clientName: `${nombreCliente} ${apellidosCliente}`.trim(),
+      service: itemsConfirmados.map(it => it.titulo).join(', '),
+    });
     setNumConfirmacionGlobal(nuevoNumConfirmacion);
 
     try {
@@ -2433,11 +2560,11 @@ export default function App() {
       let indexItem = 1;
       for (const item of itemsConfirmados) {
         const docIdCliente = `${nuevoNumConfirmacion}_cliente_${indexItem}`;
-        const subjectCliente = `Confirmación de Reserva: ${item.titulo} - Ballard Tours`;
+        const subjectCliente = `[BALLARD TOURS] Reserva #${nuevoNumConfirmacion}: ${item.titulo}`;
         const htmlCliente = generarHtmlCorreoCliente(item, datosFinalesCliente, nuevoNumConfirmacion);
 
         const docIdAdmin = `${nuevoNumConfirmacion}_admin_${indexItem}`;
-        const subjectAdmin = `🚨 SERVICIO: ${item.titulo} - ${nombreCliente} (${nuevoNumConfirmacion})`;
+        const subjectAdmin = `🚨 [BALLARD TOURS] RESERVA #${nuevoNumConfirmacion} | ${item.titulo} - ${nombreCliente}`;
         const htmlAdmin = generarHtmlCorreoAdmin(item, datosFinalesCliente, nuevoNumConfirmacion);
 
         // A. Envío inmediato al Administrador (CON AWAIT)
@@ -2512,8 +2639,8 @@ export default function App() {
         const nombreChofer = currentAppliedPromo.NOMBRE || currentAppliedPromo.nombre || "Chofer";
         const comision = currentCarritoTotal * 0.10;
         const serviciosResumen = itemsConfirmados.map(item => item.titulo).join(', ');
-        const fechaServicio = itemsConfirmados[0]?.config?.fechaLlegada || itemsConfirmados[0]?.config?.fechaTour || itemsConfirmados[0]?.extrasEspeciales?.cenaHora || 'Fecha en sistema';
-        const subjectChofer = `¡Nueva Venta! Comisión Generada - Ballard Tours`;
+        const fechaServicio = itemsConfirmados[0]?.config?.fechaActividad || itemsConfirmados[0]?.config?.fechaLlegada || itemsConfirmados[0]?.config?.fechaTour || fechaLlegadaGlobalFinal || 'Fecha en sistema';
+        const subjectChofer = `[BALLARD TOURS] ¡Nueva Venta #${nuevoNumConfirmacion}! Comisión Generada`;
         const htmlChofer = `
             <div style="font-family: Arial, sans-serif; background-color: #f1f5f9; padding: 30px; color: #1e293b;">
               <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
@@ -2524,7 +2651,9 @@ export default function App() {
                 <div style="padding: 30px;">
                   <p style="font-size: 16px; color: #334155;">Un cliente acaba de realizar una reserva utilizando tu código de descuento (<strong>${currentAppliedPromo.codigo || 'Tu Código'}</strong>).</p>
                   <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; border: 1px solid #e2e8f0; margin: 20px 0;">
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>🌐 Página:</strong> <span style="color: #1e3a8a; font-weight: bold;">BALLARD TOURS (#${nuevoNumConfirmacion})</span></p>
                     <p style="margin: 0 0 10px 0; color: #475569;"><strong>👤 Cliente:</strong> <span style="color: #0f172a;">${nombreCliente}</span></p>
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>🛬 Llegada / 🛫 Salida:</strong> <span style="color: #0f172a;">${fechaLlegadaGlobalFinal || 'N/A'} → ${fechaSalidaGlobalFinal || 'N/A'}</span></p>
                     <p style="margin: 0 0 10px 0; color: #475569;"><strong>📅 Fecha del producto:</strong> <span style="color: #0f172a;">${fechaServicio}</span></p>
                     <p style="margin: 0; color: #475569;"><strong>🛍️ Producto(s) reservados:</strong> <span style="color: #0f172a;">${serviciosResumen}</span></p>
                   </div>
@@ -2585,8 +2714,8 @@ export default function App() {
         const nombreVendedor = currentAppliedPromo.NOMBRE || currentAppliedPromo.nombre || "Un vendedor de tu red";
         const comisionPromotor = currentCarritoTotal * 0.05;
         const serviciosResumen = itemsConfirmados.map(item => item.titulo).join(', ');
-        const fechaServicio = itemsConfirmados[0]?.config?.fechaLlegada || itemsConfirmados[0]?.config?.fechaTour || itemsConfirmados[0]?.extrasEspeciales?.cenaHora || 'Fecha en sistema';
-        const subjectPromotor = `¡Ingreso Pasivo! Tu red generó una venta 📈 - Ballard Tours`;
+        const fechaServicio = itemsConfirmados[0]?.config?.fechaActividad || itemsConfirmados[0]?.config?.fechaLlegada || itemsConfirmados[0]?.config?.fechaTour || fechaLlegadaGlobalFinal || 'Fecha en sistema';
+        const subjectPromotor = `[BALLARD TOURS] ¡Ingreso Pasivo! Venta #${nuevoNumConfirmacion} 📈`;
         const htmlPromotor = `
             <div style="font-family: Arial, sans-serif; background-color: #f1f5f9; padding: 30px; color: #1e293b;">
               <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
@@ -2597,7 +2726,9 @@ export default function App() {
                 <div style="padding: 30px;">
                   <p style="font-size: 16px; color: #334155;">El vendedor <strong>${nombreVendedor}</strong> (Código: ${currentAppliedPromo.codigo || ''}) acaba de cerrar una venta en la web.</p>
                   <div style="background-color: #f8fafc; border-radius: 8px; padding: 20px; border: 1px solid #e2e8f0; margin: 20px 0;">
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>🌐 Página:</strong> <span style="color: #1e3a8a; font-weight: bold;">BALLARD TOURS (#${nuevoNumConfirmacion})</span></p>
                     <p style="margin: 0 0 10px 0; color: #475569;"><strong>👤 Cliente:</strong> <span style="color: #0f172a;">${nombreCliente}</span></p>
+                    <p style="margin: 0 0 10px 0; color: #475569;"><strong>🛬 Llegada / 🛫 Salida:</strong> <span style="color: #0f172a;">${fechaLlegadaGlobalFinal || 'N/A'} → ${fechaSalidaGlobalFinal || 'N/A'}</span></p>
                     <p style="margin: 0 0 10px 0; color: #475569;"><strong>📅 Fecha del producto:</strong> <span style="color: #0f172a;">${fechaServicio}</span></p>
                     <p style="margin: 0; color: #475569;"><strong>🛍️ Producto(s):</strong> <span style="color: #0f172a;">${serviciosResumen}</span></p>
                   </div>
@@ -3866,6 +3997,14 @@ export default function App() {
 
               <div>
 
+                <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{lang === 'es' ? 'Fecha de Salida / Regreso' : 'Departure Date'}</label>
+
+                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-900 text-gray-800 font-medium" />
+
+              </div>
+
+              <div className="md:col-span-2">
+
                 <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">{lang === 'es' ? 'Pasajeros' : 'Passengers'}</label>
 
                 <input type="number" min="1" max="10" name="pasajeros" value={reserva.pasajeros} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-900 text-gray-800 font-medium" />
@@ -5086,7 +5225,17 @@ export default function App() {
                 <div className="space-y-6">
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.tour_date}</label>
-                    <div className="relative"><Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} /><input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-900 outline-none" /></div>
+                    <div className="relative"><Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} /><input type="date" name="fechaActividad" value={reserva.fechaActividad || reserva.fechaLlegada} onChange={(e) => setReserva(prev => ({ ...prev, fechaActividad: e.target.value, fechaLlegada: prev.fechaLlegada || e.target.value }))} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 focus:ring-2 focus:ring-blue-900 outline-none" /></div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">{lang === 'es' ? 'Llegada a Cabo' : 'Arrival in Cabo'}</label>
+                      <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs focus:ring-2 focus:ring-blue-900 outline-none" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-1.5">{lang === 'es' ? 'Salida de Cabo' : 'Departure from Cabo'}</label>
+                      <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 text-xs focus:ring-2 focus:ring-blue-900 outline-none" />
+                    </div>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.pax} <span className="text-xs text-gray-400 font-normal">{t.step2.pax_min.replace('{n}', tr.minPax)}</span></label>
@@ -5256,8 +5405,9 @@ export default function App() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-gray-100 pt-6">
-                  <div><label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.arrival_date}</label><input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none" /></div>
-                  <div><label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.pax}</label><input
+                  <div><label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? 'Fecha de Llegada' : 'Arrival Date'}</label><input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none" /></div>
+                  <div><label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? 'Fecha de Salida / Regreso' : 'Departure / Return Date'}</label><input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none" /></div>
+                  <div className="md:col-span-2"><label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.pax}</label><input
                     type="number" name="pasajeros" min="1" max="10" value={reserva.pasajeros}
                     onChange={(e) => {
                       let numPasajeros = parseInt(e.target.value);
@@ -5269,7 +5419,6 @@ export default function App() {
                     }}
                     className="w-full bg-gray-50 border border-gray-200 rounded-lg p-3 outline-none focus:border-blue-900 transition text-gray-700"
                   /></div>
-                  {servicioSeleccionado === 'redondo' && <div className="md:col-span-2"><label className="block text-sm font-semibold text-gray-700 mb-2">{t.step2.return_date}</label><input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 outline-none" /></div>}
                 </div>
 
                 <div className="border-t border-gray-100 pt-6 mt-6">
@@ -5537,6 +5686,21 @@ export default function App() {
 
                             <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
                               <div className="flex flex-col">
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha de la Cena</label>
+                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+                              </div>
+                              <div className="flex flex-col">
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
+                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+                              </div>
+                              <div className="flex flex-col">
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
+                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                              <div className="flex flex-col">
                                 <label className="text-sm font-semibold text-gray-700 mb-2">Hora de recolección (Hotel)</label>
                                 <input type="time" value={cenaHora} onChange={(e) => setCenaHora(e.target.value)} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
                               </div>
@@ -5759,6 +5923,34 @@ export default function App() {
                             </div>
 
 
+
+                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha del Traslado</label>
+
+                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
+
+                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
+
+                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                            </div>
 
                             <div className="flex flex-col md:col-span-2">
 
@@ -6073,6 +6265,34 @@ export default function App() {
 
                               <div className="flex flex-col">
 
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha del Golf</label>
+
+                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
+
+                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
+
+                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                            </div>
+
+                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                              <div className="flex flex-col">
+
                                 <label className="text-sm font-semibold text-gray-700 mb-2">Hora de recolección (Hotel)</label>
 
                                 <input type="time" value={golfHora} onChange={(e) => setGolfHora(e.target.value)} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
@@ -6332,6 +6552,34 @@ export default function App() {
                             </div>
 
 
+
+                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha de Salida Nocturna</label>
+
+                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
+
+                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                              <div className="flex flex-col">
+
+                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
+
+                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
+
+                              </div>
+
+                            </div>
 
                             <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
 
@@ -6798,23 +7046,51 @@ export default function App() {
 
               </div>
 
-              <div>
+                <div>
 
-                <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step3.phone}</label>
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step3.phone}</label>
 
-                <div className="relative">
+                  <div className="relative">
 
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
 
-                  <input type="tel" name="clienteTelefono" value={datosCliente.clienteTelefono} onChange={handleClienteChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 outline-none focus:ring-2 focus:ring-blue-900" />
+                    <input type="tel" name="clienteTelefono" value={datosCliente.clienteTelefono} onChange={handleClienteChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 outline-none focus:ring-2 focus:ring-blue-900" />
+
+                  </div>
+
+                </div>
+
+                <div>
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? '🛬 Fecha de Llegada a Los Cabos *' : '🛬 Arrival Date in Los Cabos *'}</label>
+
+                  <input
+                    type="date"
+                    name="fechaLlegadaEstancia"
+                    value={datosCliente.fechaLlegadaEstancia || carrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada || ''}
+                    onChange={handleClienteChange}
+                    className="w-full bg-blue-50/50 border border-blue-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-900 font-semibold text-gray-800"
+                  />
+
+                </div>
+
+                <div>
+
+                  <label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? '🛫 Fecha de Salida de Los Cabos *' : '🛫 Departure Date from Los Cabos *'}</label>
+
+                  <input
+                    type="date"
+                    name="fechaSalidaEstancia"
+                    value={datosCliente.fechaSalidaEstancia || carrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida || ''}
+                    onChange={handleClienteChange}
+                    className="w-full bg-orange-50/50 border border-orange-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-orange-500 font-semibold text-gray-800"
+                  />
 
                 </div>
 
               </div>
 
             </div>
-
-          </div>
 
 
 
@@ -7205,7 +7481,7 @@ export default function App() {
 
 
 
-      const subjectMod = `⚠️ MODIFICACIÓN DE RESERVA: (${idModificar})`;
+      const subjectMod = `⚠️ [BALLARD TOURS] MODIFICACIÓN DE RESERVA #${idModificar}`;
       const htmlMod = generarHtmlModificacionAdmin(idModificar, datosModificar, costoDiferencia);
 
       // 1. Envío directo inmediato por Nodemailer (API /api/send-email)
@@ -7547,7 +7823,7 @@ export default function App() {
 
               setCarrito([]);
 
-              setDatosCliente({ clienteNombre: '', clienteApellidos: '', clienteTelefono: '', clienteEmail: '', paymentMethod: 'cash' });
+              setDatosCliente({ clienteNombre: '', clienteApellidos: '', clienteTelefono: '', clienteEmail: '', fechaLlegadaEstancia: '', fechaSalidaEstancia: '', paymentMethod: 'cash' });
 
               setNumConfirmacionGlobal('');
 

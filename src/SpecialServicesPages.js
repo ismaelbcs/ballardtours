@@ -1719,13 +1719,14 @@ export function RestaurantSeoPage({
                     if (setServicioSeleccionado) setServicioSeleccionado('tours');
                     if (setSubCategoria) setSubCategoria('especiales');
                     if (setVistaEspecial) setVistaEspecial('cenas');
-                    if (setReserva && cenaOrigen) {
+                    if (setReserva) {
                       setReserva((prev) => ({
                         ...prev,
                         tipoEspecial: 'cena',
                         precioBaseEspecial: granTotalCena || 120,
                         cenaRestaurante: cenaRestauranteNombre,
-                        cenaOrigen,
+                        fechaActividad: cenaFecha || prev.fechaActividad || '',
+                        ...(cenaOrigen ? { cenaOrigen } : {}),
                         cenaPax,
                         cenaHora,
                         cenaHoraRegreso

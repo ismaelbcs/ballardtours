@@ -8,6 +8,7 @@ import {
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import { sendEmail } from './utils/sendEmail';
+import { getNextReservationNumber } from './utils/reservationCounter';
 import { HeroReviewsBadge } from './HeroReviewsBadge';
 
 export const YACHTS_CATALOG = {
@@ -547,6 +548,9 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
   const [clientName, setClientName] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [clientPhone, setClientPhone] = useState('');
+  const [clientArrivalDate, setClientArrivalDate] = useState('');
+  const [clientDepartureDate, setClientDepartureDate] = useState('');
+  const [reservationNumber, setReservationNumber] = useState('');
   const [specialRequests, setSpecialRequests] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -586,9 +590,16 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
     const pkgName = isEs ? selectedPkg.nameEs : selectedPkg.nameEn;
     const transportName = isEs ? selectedTransport.nameEs : selectedTransport.nameEn;
 
+    const assignedNum = await getNextReservationNumber({
+      clientName,
+      service: `Yacht Charter: ${yacht.name}`,
+    });
+    setReservationNumber(assignedNum);
+
     try {
       await addDoc(collection(db, 'yacht_inquiries'), {
-        site: 'ballardtours.com',
+        reservationNumber: assignedNum,
+        site: 'BALLARD TOURS (www.ballardtours.com)',
         yachtSlug: yacht.slug,
         yachtName: yacht.name,
         packageSelected: pkgName,
@@ -603,6 +614,8 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
         hotelName: hotelName || 'N/A',
         totalEstimated,
         charterDate: charterDate || 'Flexible',
+        clientArrivalDate: clientArrivalDate || 'No especificada',
+        clientDepartureDate: clientDepartureDate || 'No especificada',
         departureTime,
         clientName,
         clientEmail,
@@ -618,27 +631,34 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
     const htmlSummary = `
       <div style="font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden;">
         <div style="background: #0f172a; color: #ffffff; padding: 24px;">
-          <p style="margin: 0; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #fbbf24;">Ballard Tours · Private Yacht Charter Inquiry</p>
+          <span style="display: inline-block; background-color: #fbbf24; color: #0f172a; padding: 5px 14px; border-radius: 20px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">🌐 RESERVA PÁGINA: BALLARD TOURS</span>
+          <p style="margin: 0; font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #fbbf24;">Reserva #${assignedNum} · Private Yacht Charter</p>
           <h1 style="margin: 8px 0 0; font-size: 24px;">${yacht.name}</h1>
         </div>
         <div style="padding: 24px; background: #ffffff; color: #1e293b;">
-          <h3 style="margin-top: 0; color: #1e3a8a;">Client Details</h3>
-          <p><strong>Name:</strong> ${clientName}<br/>
+          <div style="background: #fef9c3; border: 1px solid #fde047; padding: 12px 16px; border-radius: 10px; margin-bottom: 16px;">
+            <p style="margin: 0; font-size: 13px; color: #854d0e;"><strong>Página de Origen:</strong> BALLARD TOURS (www.ballardtours.com)<br/>
+            <strong>N° de Reserva:</strong> #${assignedNum}</p>
+          </div>
+          <h3 style="margin-top: 0; color: #1e3a8a;">Datos del Cliente</h3>
+          <p><strong>Nombre:</strong> ${clientName}<br/>
           <strong>Email:</strong> ${clientEmail}<br/>
-          <strong>Phone / WhatsApp:</strong> ${clientPhone}</p>
+          <strong>Teléfono / WhatsApp:</strong> ${clientPhone}<br/>
+          <strong>🛬 Fecha de Llegada del Cliente:</strong> ${clientArrivalDate || 'No especificada'}<br/>
+          <strong>🛫 Fecha de Salida del Cliente:</strong> ${clientDepartureDate || 'No especificada'}</p>
           <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
-          <h3 style="color: #1e3a8a;">Charter Configuration</h3>
-          <p><strong>Yacht:</strong> ${yacht.name} (${yacht.length})<br/>
-          <strong>Selected Package:</strong> ${pkgName} ($${selectedPkg.price.toLocaleString()} USD)<br/>
-          <strong>Preferred Date:</strong> ${charterDate || 'To be confirmed'} at ${departureTime}<br/>
-          <strong>Total Guests:</strong> ${guestCount} (${extraGuestsCount > 0 ? `+${extraGuestsCount} extra guests = $${extraGuestsTotal.toLocaleString()} USD` : 'Included in base rate'})<br/>
-          <strong>Extra Hours:</strong> ${extraHours > 0 ? `+${extraHours} hr ($${extraHoursTotal.toLocaleString()} USD)` : 'None'}<br/>
-          <strong>Ground Transportation:</strong> ${transportName} (${transportTotal > 0 ? `$${transportTotal} USD` : 'Included / Own arrival'})<br/>
+          <h3 style="color: #1e3a8a;">Detalles del Yate / Paseo</h3>
+          <p><strong>Yate:</strong> ${yacht.name} (${yacht.length})<br/>
+          <strong>Paquete Seleccionado:</strong> ${pkgName} ($${selectedPkg.price.toLocaleString()} USD)<br/>
+          <strong>📅 Fecha del Paseo (Charter):</strong> ${charterDate || 'Por confirmar'} a las ${departureTime}<br/>
+          <strong>Total de Pasajeros:</strong> ${guestCount} (${extraGuestsCount > 0 ? `+${extraGuestsCount} extra = $${extraGuestsTotal.toLocaleString()} USD` : 'Incluidos en tarifa base'})<br/>
+          <strong>Horas Extra:</strong> ${extraHours > 0 ? `+${extraHours} hr ($${extraHoursTotal.toLocaleString()} USD)` : 'Ninguna'}<br/>
+          <strong>Transporte Terrestre:</strong> ${transportName} (${transportTotal > 0 ? `$${transportTotal} USD` : 'Incluido / Llegada propia'})<br/>
           <strong>Hotel / Resort Pick-Up:</strong> ${hotelName || 'N/A'}</p>
           <div style="background: #f8fafc; padding: 16px; border-radius: 12px; margin-top: 16px;">
-            <p style="margin: 0; font-size: 18px; font-weight: bold; color: #0f172a;">Total Estimated Charter: $${totalEstimated.toLocaleString()} USD</p>
+            <p style="margin: 0; font-size: 18px; font-weight: bold; color: #0f172a;">Total Estimado: $${totalEstimated.toLocaleString()} USD</p>
           </div>
-          ${specialRequests ? `<p style="margin-top: 16px;"><strong>Special Requests / Menu Notes:</strong><br/>${specialRequests}</p>` : ''}
+          ${specialRequests ? `<p style="margin-top: 16px;"><strong>Solicitudes Especiales / Notas:</strong><br/>${specialRequests}</p>` : ''}
         </div>
       </div>
     `;
@@ -646,14 +666,14 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
     try {
       await sendEmail({
         to: 'reservationballard@gmail.com',
-        subject: `🛥️ New Yacht Inquiry: ${yacht.name} - ${clientName} (${charterDate || 'Date TBD'})`,
+        subject: `🛥️ [BALLARD TOURS] RESERVA #${assignedNum} | Yate ${yacht.name} - ${clientName}`,
         html: htmlSummary
       });
       await sendEmail({
         to: clientEmail,
         subject: isEs
-          ? `Confirmación de Solicitud de Yate: ${yacht.name} | Ballard Tours`
-          : `Yacht Charter Inquiry Received: ${yacht.name} | Ballard Tours`,
+          ? `[BALLARD TOURS] Reserva #${assignedNum} - Yate ${yacht.name}`
+          : `[BALLARD TOURS] Reservation #${assignedNum} - Yacht ${yacht.name}`,
         html: htmlSummary
       });
     } catch (emailErr) {
@@ -1227,7 +1247,7 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
               <div className="text-center py-6 space-y-4">
                 <CheckCircle2 className="w-16 h-16 text-emerald-400 mx-auto" />
                 <h3 className="text-2xl font-black">
-                  {isEs ? '¡Solicitud Recibida!' : 'Charter Inquiry Received!'}
+                  {isEs ? `¡Solicitud #${reservationNumber} Recibida!` : `Charter Inquiry #${reservationNumber} Received!`}
                 </h3>
                 <p className="text-slate-300 text-sm">
                   {isEs
@@ -1293,6 +1313,33 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
                       required
                       value={clientPhone}
                       onChange={e => setClientPhone(e.target.value)}
+                      className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                      {isEs ? '🛬 Fecha Llegada a Cabo *' : '🛬 Arrival Date in Cabo *'}
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={clientArrivalDate}
+                      onChange={e => setClientArrivalDate(e.target.value)}
+                      className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                      {isEs ? '🛫 Fecha Salida de Cabo *' : '🛫 Departure Date from Cabo *'}
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={clientDepartureDate}
+                      onChange={e => setClientDepartureDate(e.target.value)}
                       className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white"
                     />
                   </div>

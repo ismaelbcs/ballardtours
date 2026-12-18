@@ -23,10 +23,11 @@ export default function Contact({ lang = 'es' }) { // <-- Agregamos 'lang' por d
     setEnviando(true);
 
     try {
-      const subjectMsg = `NUEVO MENSAJE WEB: ${formData.asunto} - ${formData.nombre}`;
+      const subjectMsg = `[BALLARD TOURS] NUEVO MENSAJE WEB: ${formData.asunto} - ${formData.nombre}`;
       const htmlMsg = `
             <div style="font-family: 'Segoe UI', Arial, sans-serif; background-color: #f8fafc; padding: 30px; color: #1e293b;">
               <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; padding: 30px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <span style="display: inline-block; background-color: #fbbf24; color: #0f172a; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px;">🌐 PÁGINA: BALLARD TOURS</span>
                 <h2 style="color: #1e3a8a; margin-top: 0; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px;">Nuevo Mensaje de Contacto (BallardTours.com)</h2>
                 <p style="font-size: 16px;"><strong>👤 Cliente:</strong> ${formData.nombre}</p>
                 <p style="font-size: 16px;"><strong>📌 Asunto:</strong> ${formData.asunto}</p>
