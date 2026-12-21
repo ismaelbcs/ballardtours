@@ -2774,6 +2774,7 @@ export default function App() {
     } finally {
       setProcesandoPago(false);
       avanzarPaso();
+    }
   };
 
 
@@ -10250,7 +10251,7 @@ export default function App() {
 
                     </section>
 
-
+                    <section>
 
                       <h2 className="text-2xl font-bold text-gray-900">Why Pre-Booked Transfers Triumph Over On-Arrival Options</h2>
 
