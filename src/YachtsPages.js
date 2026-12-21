@@ -557,6 +557,8 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [openAccordion, setOpenAccordion] = useState('specs');
   const [showAllAmenities, setShowAllAmenities] = useState(false);
+  const [showFullGuide, setShowFullGuide] = useState(false);
+  const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
   useEffect(() => {
     const defaultPkg = yacht.packages.find(p => p.popular) || yacht.packages[0];
@@ -697,15 +699,130 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
   const includedList = isEs ? yacht.includedEs : yacht.includedEn;
   const visibleAmenities = showAllAmenities ? includedList : includedList.slice(0, 6);
 
+  const popularPkg = yacht.packages.find(p => p.popular) || yacht.packages[0];
+  const minPkg = yacht.packages[0];
+  const hasChef = (yacht.crew + ' ' + yacht.includedEn.join(' ')).toLowerCase().includes('chef');
+  const hasOpenBar = yacht.includedEn.join(' ').toLowerCase().includes('open bar');
+
+  const metaTitle = isEs
+    ? `Renta ${yacht.name} en Los Cabos | Ballard Tours`
+    : `${yacht.name} Yacht Charter Cabo | Ballard Tours`;
+
+  const metaDescription = isEs
+    ? `Renta el ${yacht.name} en Cabo San Lucas desde $${yacht.startingPrice.toLocaleString()} USD (${yacht.maxGuests} pax). ${hasChef ? 'Chef privado, barra libre y snorkel.' : 'Capitán, tripulación, bebidas y snorkel.'} ¡Reserva hoy!`
+    : `Charter ${yacht.name} in Cabo San Lucas from $${yacht.startingPrice.toLocaleString()} USD (up to ${yacht.maxGuests} guests). ${hasChef ? 'Private chef, open bar & water toys.' : 'Captain, crew, drinks & snorkel gear.'} Book now!`;
+
+  const ogImageUrl = `https://www.ballardtours.com${encodeURI(yacht.coverImage)}`;
+
+  const yachtFaqs = isEs
+    ? [
+        {
+          q: `¿Qué incluye exactamente el precio del charter privado en ${yacht.name}?`,
+          a: `Todas las tarifas de ${yacht.name} incluyen uso exclusivo de la embarcación (${yacht.length}) por las horas seleccionadas, ${yacht.crew.toLowerCase()}, ${includedList.slice(0, 4).join(', ')} y combustible incluido saliendo de Marina Cabo San Lucas.`
+        },
+        {
+          q: `¿Cuál es la mejor duración para un tour en ${yacht.name} en Cabo San Lucas?`,
+          a: `Ofrecemos opciones desde ${minPkg?.hours || 3} horas ($${minPkg?.price.toLocaleString()} USD) ideales para un paseo escénico al Arco y atardecer. Nuestra opción más recomendada es el paquete de ${popularPkg?.hours || 4} horas ($${popularPkg?.price.toLocaleString()} USD), con tiempo ideal para navegar por El Arco y fondear para hacer snorkel en Bahía Chileno o Bahía Santa María.`
+        },
+        {
+          q: '¿Cómo llego a la Marina de Cabo San Lucas desde mi hotel o villa?',
+          a: 'Puedes llegar directamente a nuestro muelle privado en la Marina de Cabo San Lucas, o agregar nuestro traslado terrestre privado redondo en SUV de lujo o Mercedes Sprinter desde cualquier hotel en Cabo San Lucas, Corredor Turístico o San José del Cabo directamente en el cotizador.'
+        },
+        {
+          q: `¿Con cuánta anticipación debo reservar ${yacht.name} en Los Cabos?`,
+          a: `Debido a la alta demanda en temporadas pico (invierno, Spring Break, verano y días festivos), recomendamos reservar ${yacht.name} con al menos 2 a 4 semanas de anticipación para asegurar tu fecha y horario preferido.`
+        }
+      ]
+    : [
+        {
+          q: `What is included in the private charter rate for ${yacht.name}?`,
+          a: `Every ${yacht.name} charter includes exclusive use of the ${yacht.length} vessel for your selected duration, ${yacht.crew.toLowerCase()}, ${includedList.slice(0, 4).join(', ')}, and fuel departing from Cabo San Lucas Marina.`
+        },
+        {
+          q: `What is the best charter duration aboard ${yacht.name} in Cabo San Lucas?`,
+          a: `We offer charters starting at ${minPkg?.hours || 3} hours ($${minPkg?.price.toLocaleString()} USD) for scenic Arch and sunset cruises. Our most popular option is the ${popularPkg?.hours || 4}-hour charter ($${popularPkg?.price.toLocaleString()} USD), giving you ample time to cruise past El Arco and anchor for snorkeling at Chileno or Santa Maria Bay.`
+        },
+        {
+          q: 'How do I get to the Cabo San Lucas Marina from my resort or villa?',
+          a: 'You may meet our crew directly at Cabo San Lucas Marina, or seamlessly add private round-trip Luxury SUV or Mercedes Sprinter transportation from any hotel or villa in Cabo San Lucas, the Tourist Corridor, or San Jose del Cabo right in the booking calculator.'
+        },
+        {
+          q: `How far in advance should I book ${yacht.name} in Los Cabos?`,
+          a: `Because Los Cabos sees high demand during peak seasons (winter whale watching, Spring Break, summer, and holidays), we recommend reserving ${yacht.name} 2 to 4 weeks in advance to guarantee your preferred date and departure time.`
+        }
+      ];
+
+  const structuredData = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': ['Product', 'TouristTrip'],
+        name: yacht.name,
+        description: metaDescription,
+        image: yacht.gallery.slice(0, 5).map(g => `https://www.ballardtours.com${encodeURI(g.src)}`),
+        url: canonicalUrl,
+        brand: {
+          '@type': 'Brand',
+          name: 'Ballard Tours'
+        },
+        touristType: ['Luxury Travelers', 'Private Groups', 'Families', 'Couples'],
+        itinerary: {
+          '@type': 'ItemList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Marina Cabo San Lucas' },
+            { '@type': 'ListItem', position: 2, name: 'El Arco de Cabo San Lucas (Land\'s End)' },
+            { '@type': 'ListItem', position: 3, name: 'Lover\'s Beach & Pelican Rock' },
+            { '@type': 'ListItem', position: 4, name: 'Santa Maria Bay & Chileno Bay' }
+          ]
+        },
+        offers: {
+          '@type': 'AggregateOffer',
+          priceCurrency: 'USD',
+          lowPrice: yacht.startingPrice,
+          highPrice: yacht.packages[yacht.packages.length - 1]?.price || yacht.startingPrice,
+          offerCount: yacht.packages.length,
+          availability: 'https://schema.org/InStock',
+          url: canonicalUrl
+        },
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: '4.9',
+          reviewCount: '128',
+          bestRating: '5',
+          worstRating: '1'
+        }
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: yachtFaqs.map(item => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a
+          }
+        }))
+      }
+    ]
+  };
+
   return (
     <div className="min-h-screen bg-white text-slate-900 font-sans antialiased">
       <Helmet>
-        <title>{`${yacht.name} | Private Yacht Charter Cabo San Lucas | Ballard Tours`}</title>
-        <meta
-          name="description"
-          content={`${isEs ? yacht.subtitleEs : yacht.subtitleEn}. From $${yacht.startingPrice.toLocaleString()} USD (${isEs ? yacht.startingLabelEs : yacht.startingLabelEn}). Private crew, open bar, water toys & optional hotel SUV transfer in Los Cabos.`}
-        />
+        <title>{metaTitle}</title>
+        <meta name="description" content={metaDescription} />
         <link rel="canonical" href={canonicalUrl} />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={metaTitle} />
+        <meta property="og:description" content={metaDescription} />
+        <meta property="og:image" content={ogImageUrl} />
+        <meta property="og:url" content={canonicalUrl} />
+        <meta property="og:site_name" content="Ballard Tours Los Cabos" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={metaTitle} />
+        <meta name="twitter:description" content={metaDescription} />
+        <meta name="twitter:image" content={ogImageUrl} />
+        <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
       </Helmet>
 
       {/* SUBTLE FLEET BAR */}
@@ -863,6 +980,8 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
           <a href="#amenities" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Amenidades' : 'Amenities'}</a>
           <a href="#reviews" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Reseñas' : 'Reviews'}</a>
           <a href="#location" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Ubicación' : 'Location'}</a>
+          <a href="#experience-guide" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Guía a Bordo' : 'Guide'}</a>
+          <a href="#faqs" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">FAQs</a>
         </div>
       </div>
 
@@ -1129,6 +1248,181 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100">
                 <Clock className="w-3.5 h-3.5 text-[#0f223d]" /> {isEs ? 'Respuesta Concierge < 15 min' : 'Concierge Response < 15 min'}
               </span>
+            </div>
+          </div>
+
+          {/* GUÍA DE LA EXPERIENCIA A BORDO (SEO LONG-FORM ORGÁNICO) */}
+          <article id="experience-guide" className="scroll-mt-36 pt-8 border-t border-slate-200 space-y-6">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#c2410c] block mb-1">
+                {isEs ? 'Guía de la Experiencia a Bordo' : 'Onboard Experience Guide'}
+              </span>
+              <h2 className="font-serif text-3xl font-semibold text-slate-900 leading-tight">
+                {isEs
+                  ? `Renta de Yates de Lujo en Los Cabos: Vive la Experiencia Privada a Bordo del ${yacht.name}`
+                  : `Luxury Yacht Charter in Los Cabos: Experience Cabo Aboard ${yacht.name}`}
+              </h2>
+            </div>
+
+            {/* Bloque visible siempre (Intro + Rutas) */}
+            <div className="space-y-4 text-sm sm:text-[15px] text-slate-600 leading-relaxed">
+              {isEs ? (
+                <>
+                  <p>
+                    Si buscas la mejor opción para la <strong>renta de yates en Los Cabos</strong>, navegar a bordo del <strong>{yacht.name}</strong> redefine por completo el concepto de exclusividad en el Mar de Cortés. Diseñado para viajeros exigentes que valoran la privacidad, el confort absoluto y el servicio cinco estrellas, este <strong>charter privado en Cabo San Lucas</strong> combina el prestigio de {yacht.builder} con la hospitalidad de primer nivel de Ballard Tours.
+                  </p>
+                  <p>
+                    A diferencia de los tours masivos, un charter privado te otorga control total sobre tu itinerario, tu música y tu ritmo. Con una eslora de <strong>{yacht.length}</strong> y capacidad para <strong>hasta {yacht.maxGuests} invitados</strong> ({yacht.includedGuests} incluidos en la tarifa base desde ${yacht.startingPrice.toLocaleString()} USD), ofrece espacios amplios y versátiles: {yacht.cabins}, {yacht.bathrooms}, áreas de descanso con sombra y asoleaderos panorámicos para disfrutar del sol de Baja California Sur.
+                  </p>
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 pt-2">
+                    Rutas Exclusivas desde la Marina de Cabo San Lucas
+                  </h3>
+                  <p>
+                    Todos nuestros tours privados zarpan directamente desde la <strong>Marina de Cabo San Lucas</strong>. Ya sea en un recorrido de {minPkg?.hours || 3} horas o en nuestra experiencia recomendada de {popularPkg?.hours || 4} horas, nuestro capitán traza la mejor ruta según las condiciones del mar:
+                  </p>
+                  <ul className="space-y-2 pl-4 list-disc marker:text-[#c2410c]">
+                    <li><strong>El Arco de Cabo San Lucas y Land&apos;s End:</strong> Navega frente a la formación rocosa más icónica de México, la colonia de lobos marinos, Playa del Amor, Playa del Divorcio y Roca Pelícano.</li>
+                    <li><strong>Bahía Santa María y Bahía Chileno:</strong> Fondea en santuarios marinos con certificación Blue Flag ideales para nadar y practicar snorkel entre arrecifes y peces tropicales.</li>
+                    <li><strong>Avistamiento de Ballenas y Atardeceres en el Pacífico:</strong> En temporada invernal (diciembre a abril), observa ballenas jorobadas en privado y disfruta los atardeceres dorados de Los Cabos.</li>
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <p>
+                    If you are searching for the finest <strong>luxury yacht charter in Los Cabos</strong>, stepping aboard <strong>{yacht.name}</strong> redefines exclusivity on the Sea of Cortez. Tailored for discerning travelers who value privacy, comfort, and five-star service, this <strong>private yacht rental in Cabo San Lucas</strong> pairs {yacht.builder} craftsmanship with Ballard Tours&apos; white-glove hospitality.
+                  </p>
+                  <p>
+                    Unlike crowded commercial boats, a private charter gives you complete freedom over your itinerary, playlist, and pace. Measuring <strong>{yacht.length}</strong> and accommodating <strong>up to {yacht.maxGuests} guests</strong> ({yacht.includedGuests} included in the base rate from ${yacht.startingPrice.toLocaleString()} USD), {yacht.name} features {yacht.cabins}, {yacht.bathrooms}, shaded outdoor lounges, and panoramic sun pads.
+                  </p>
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 pt-2">
+                    Exclusive Cruising Routes from Cabo San Lucas Marina
+                  </h3>
+                  <p>
+                    All private charters depart directly from <strong>Cabo San Lucas Marina</strong>. Whether you choose a {minPkg?.hours || 3}-hour cruise or our recommended {popularPkg?.hours || 4}-hour voyage, your captain curates the ideal route:
+                  </p>
+                  <ul className="space-y-2 pl-4 list-disc marker:text-[#c2410c]">
+                    <li><strong>El Arco &amp; Land&apos;s End:</strong> Cruise past Mexico&apos;s most iconic rock arch, the sea lion colony, Lover&apos;s Beach, Divorce Beach, and Pelican Rock.</li>
+                    <li><strong>Santa Maria Bay &amp; Chileno Bay:</strong> Anchor in protected Blue Flag marine sanctuaries with crystal-clear water for swimming and reef snorkeling.</li>
+                    <li><strong>Whale Watching &amp; Pacific Sunsets:</strong> From December to April, enjoy front-row private humpback whale sightings and legendary golden-hour sunsets over the Pacific.</li>
+                  </ul>
+                </>
+              )}
+            </div>
+
+            {/* Bloque expandible con max-height suave (SEO-friendly, sin display:none) */}
+            <div
+              className={`overflow-hidden transition-all duration-500 ease-in-out ${
+                showFullGuide ? 'max-h-[1400px] opacity-100' : 'max-h-0 opacity-0'
+              }`}
+              aria-hidden={!showFullGuide}
+            >
+              <div className="space-y-4 text-sm sm:text-[15px] text-slate-600 leading-relaxed pt-2">
+                {isEs ? (
+                  <>
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                      {hasChef
+                        ? 'Todo Incluido de Primer Nivel: Chef Privado y Barra Libre Premium'
+                        : 'Servicio a Bordo de Primer Nivel y Hospitalidad VIP'}
+                    </h3>
+                    <p>
+                      {hasChef
+                        ? `Lo que distingue a ${yacht.name} con Ballard Tours es nuestra propuesta gastronómica y de mixología a bordo. Tu reservación incluye chef privado preparando un menú fresco al momento —ceviche estilo Baja, guacamole, sashimi y platillos calientes— adaptado a tus preferencias, acompañado de barra libre premium ilimitada con tequila, vodka, ron, whisky, cerveza, vinos y coctelería.`
+                        : `A bordo de ${yacht.name}, nuestra tripulación profesional (${yacht.crew}) se encarga de cada detalle para que solo te dediques a disfrutar. ${hasOpenBar ? 'Tu charter incluye barra libre a bordo con cerveza, cócteles, refrescos y agua embotellada.' : 'Incluimos agua embotellada, refrescos fríos y hielo, con opción de agregar catering gourmet o barra libre personalizada a través de nuestro concierge.'}`}
+                    </p>
+
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                      Juguetes Acuáticos y Amenidades para Todos los Invitados
+                    </h3>
+                    <p>
+                      Tu charter privado a bordo de {yacht.name} incluye equipamiento para disfrutar el mar al máximo: equipo completo de snorkel, tablas de paddleboard (SUP), tapete flotante, sistema de sonido Bluetooth para tu propia playlist, toallas limpias y combustible incluido.
+                    </p>
+
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                      El Escenario Perfecto para Celebraciones y Eventos Privados en Los Cabos
+                    </h3>
+                    <p>
+                      Ya sea una despedida de soltera o soltero en Cabo San Lucas, propuesta de matrimonio frente al Arco, cumpleaños VIP, reunión familiar o evento corporativo, nuestro equipo de Concierge coordina decoración especial, pastel, fotógrafo, DJ a bordo y traslados privados redondos en SUV de lujo o Mercedes Sprinter desde cualquier hotel o villa en Los Cabos.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                      {hasChef
+                        ? 'All-Inclusive Excellence: Private Chef & Premium Open Bar'
+                        : 'Five-Star Onboard Hospitality & Crew Service'}
+                    </h3>
+                    <p>
+                      {hasChef
+                        ? `What sets ${yacht.name} apart with Ballard Tours is our culinary and mixology program. Your private chef prepares fresh gourmet dishes on board—from Baja ceviche and guacamole to sashimi and hot entrées—tailored to your dietary preferences, paired with an unlimited top-shelf open bar.`
+                        : `Aboard ${yacht.name}, our licensed crew (${yacht.crew}) handles every detail seamlessly. ${hasOpenBar ? 'Your charter includes an onboard open bar with beer, cocktails, mixers, sodas, and bottled water.' : 'Chilled bottled water, sodas, and ice are included, with optional gourmet catering or custom bar provisioning available through our concierge.'}`}
+                    </p>
+
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                      Water Toys &amp; Onboard Amenities for Every Guest
+                    </h3>
+                    <p>
+                      Your private charter aboard {yacht.name} comes equipped with snorkeling gear, stand-up paddleboards (SUP), a floating water mat, Bluetooth sound system for your playlist, fresh towels, and fuel included.
+                    </p>
+
+                    <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                      The Ideal Setting for Private Celebrations &amp; VIP Events in Los Cabos
+                    </h3>
+                    <p>
+                      Whether you are planning a Cabo bachelor or bachelorette party, a proposal in front of El Arco, a milestone birthday, a family reunion, or a corporate incentive outing, our Concierge arranges custom décor, cakes, photography, onboard DJs, and private round-trip Luxury SUV or Mercedes Sprinter transfers from any Los Cabos resort or villa.
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowFullGuide(!showFullGuide)}
+              className="inline-flex items-center gap-2 text-sm font-semibold text-[#0f223d] hover:text-[#c2410c] underline underline-offset-4 transition-colors"
+            >
+              {showFullGuide
+                ? (isEs ? 'Ocultar guía completa' : 'Show less')
+                : (isEs ? 'Leer guía completa' : 'Read full experience guide')}
+              {showFullGuide ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+          </article>
+
+          {/* PREGUNTAS FRECUENTES (FAQ ACORDEÓN MINIMALISTA) */}
+          <div id="faqs" className="scroll-mt-36 pt-8 border-t border-slate-200 space-y-4">
+            <h2 className="font-serif text-3xl font-semibold text-slate-900">
+              {isEs ? 'Preguntas Frecuentes' : 'Frequently Asked Questions'}
+            </h2>
+            <div className="divide-y divide-slate-200 border-t border-b border-slate-200">
+              {yachtFaqs.map((faq, idx) => {
+                const isOpen = openFaqIndex === idx;
+                return (
+                  <div key={idx}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
+                      className="w-full py-4 flex items-center justify-between gap-4 text-left"
+                    >
+                      <span className="text-sm sm:text-[15px] font-semibold text-slate-900">
+                        {faq.q}
+                      </span>
+                      {isOpen ? (
+                        <ChevronUp className="w-4 h-4 text-slate-500 shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-slate-500 shrink-0" />
+                      )}
+                    </button>
+                    <div
+                      className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                        isOpen ? 'max-h-96 opacity-100 pb-4' : 'max-h-0 opacity-0'
+                      }`}
+                    >
+                      <p className="text-sm text-slate-600 leading-relaxed pr-6">
+                        {faq.a}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
