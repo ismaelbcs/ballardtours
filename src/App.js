@@ -29,6 +29,7 @@ import {
 } from './SpecialServicesPages';
 
 import { YachtCharterPage } from './YachtsPages';
+import CookieBanner from './CookieBanner';
 
 import { hotelesSEO } from './datosHoteles';
 
@@ -10251,8 +10252,6 @@ export default function App() {
 
 
 
-                    <section className="bg-gray-50 p-8 rounded-[2rem] border border-gray-100 space-y-4">
-
                       <h2 className="text-2xl font-bold text-gray-900">Why Pre-Booked Transfers Triumph Over On-Arrival Options</h2>
 
                       <p>
@@ -12356,6 +12355,7 @@ export default function App() {
 
 
           <WhatsAppButton />
+          <CookieBanner lang={lang} />
 
 
 

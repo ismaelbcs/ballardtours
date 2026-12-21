@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import {
   Anchor, CheckCircle2, MessageCircle, ChevronLeft, ChevronRight, X,
-  Star, Car, Calendar, ArrowRight
+  Star, Car, Calendar, ArrowRight, Users, Ruler, BedDouble, Bath,
+  ShieldCheck, Fuel, ChevronDown, ChevronUp, MapPin, Images, Clock, Sparkles
 } from 'lucide-react';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from './firebase';
@@ -554,6 +555,8 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
   const [specialRequests, setSpecialRequests] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [openAccordion, setOpenAccordion] = useState('specs');
+  const [showAllAmenities, setShowAllAmenities] = useState(false);
 
   useEffect(() => {
     const defaultPkg = yacht.packages.find(p => p.popular) || yacht.packages[0];
@@ -691,9 +694,11 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
   );
 
   const canonicalUrl = `https://www.ballardtours.com/yachts/${yacht.slug}`;
+  const includedList = isEs ? yacht.includedEs : yacht.includedEn;
+  const visibleAmenities = showAllAmenities ? includedList : includedList.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
+    <div className="min-h-screen bg-white text-slate-900 font-sans antialiased">
       <Helmet>
         <title>{`${yacht.name} | Private Yacht Charter Cabo San Lucas | Ballard Tours`}</title>
         <meta
@@ -703,66 +708,11 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
         <link rel="canonical" href={canonicalUrl} />
       </Helmet>
 
-      {/* HERO PORTADA CON BADGE DE COMENTARIOS */}
-      <section className="relative min-h-[72vh] flex items-end pb-14 pt-32 overflow-hidden">
-        <img
-          src={yacht.coverImage}
-          alt={yacht.name}
-          className="absolute inset-0 w-full h-full object-cover object-center scale-105 transition-transform duration-1000"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35" />
-
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="flex flex-wrap items-center gap-3 mb-4">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-widest bg-amber-400 text-slate-950 shadow-lg">
-              <Anchor className="w-3.5 h-3.5" />
-              {isEs ? yacht.badgeEs : yacht.badgeEn}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/10 backdrop-blur-md text-amber-300 border border-white/15">
-              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              5.0 VIP Cabo Yacht Fleet
-            </span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white drop-shadow-lg">
-            {yacht.name}
-          </h1>
-          <p className="mt-3 text-lg sm:text-xl text-slate-200 max-w-3xl font-medium">
-            {isEs ? yacht.subtitleEs : yacht.subtitleEn}
-          </p>
-
-          <HeroReviewsBadge lang={lang} />
-
-          {/* QUICK SPECS BAR */}
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-4xl">
-            <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-2xl p-4">
-              <p className="text-xs uppercase tracking-wider text-slate-400">{isEs ? 'Eslora / Tipo' : 'Length / Builder'}</p>
-              <p className="text-base font-black text-white mt-0.5">{yacht.length}</p>
-            </div>
-            <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-2xl p-4">
-              <p className="text-xs uppercase tracking-wider text-slate-400">{isEs ? 'Capacidad Máx.' : 'Max Capacity'}</p>
-              <p className="text-base font-black text-white mt-0.5">
-                {yacht.maxGuests} {isEs ? 'Pasajeros' : 'Guests'} ({yacht.includedGuests} {isEs ? 'incl.' : 'incl.'})
-              </p>
-            </div>
-            <div className="bg-slate-900/80 backdrop-blur-md border border-white/10 rounded-2xl p-4">
-              <p className="text-xs uppercase tracking-wider text-slate-400">{isEs ? 'Camarotes / Baños' : 'Cabins / Baths'}</p>
-              <p className="text-base font-black text-white mt-0.5">{yacht.cabins}</p>
-            </div>
-            <div className="bg-amber-400/15 backdrop-blur-md border border-amber-400/40 rounded-2xl p-4">
-              <p className="text-xs uppercase tracking-wider text-amber-300">{isEs ? 'Tarifa Desde' : 'Starting At'}</p>
-              <p className="text-xl font-black text-amber-400 mt-0.5">${yacht.startingPrice.toLocaleString()} USD</p>
-              <p className="text-[11px] text-slate-300">{isEs ? yacht.startingLabelEs : yacht.startingLabelEn}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* FLEET QUICK SWITCHER BAR */}
-      <div className="bg-slate-900/90 border-y border-white/10 sticky top-0 z-30 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-400 shrink-0 mr-2">
-            {isEs ? 'Nuestra Flota:' : 'Our Fleet:'}
+      {/* SUBTLE FLEET BAR */}
+      <div className="bg-slate-50 border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-slate-400 shrink-0 mr-2">
+            {isEs ? 'Flota Privada:' : 'Charter Fleet:'}
           </span>
           {YACHT_ORDER.map(slug => {
             const item = YACHTS_CATALOG[slug];
@@ -771,10 +721,10 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
               <Link
                 key={slug}
                 to={`/yachts/${slug}`}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition-all ${
+                className={`px-3 py-1 rounded-full text-xs font-medium shrink-0 transition-colors ${
                   active
-                    ? 'bg-amber-400 text-slate-950 shadow-md'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
+                    ? 'bg-slate-900 text-white'
+                    : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
                 }`}
               >
                 {item.name}
@@ -784,132 +734,214 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
         </div>
       </div>
 
-      {/* PHOTO GALLERY GRID */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="flex items-center justify-between mb-6">
+      {/* EDITORIAL TOP HEADER + PHOTO MOSAIC (NORTHROP & JOHNSON + SAILO STYLE) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-8">
+        {/* Breadcrumbs */}
+        <nav className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-slate-400 mb-4">
+          <Link to="/" className="hover:text-slate-800 transition-colors">Ballard Tours</Link>
+          <span>/</span>
+          <Link to="/yachts" className="hover:text-slate-800 transition-colors">{isEs ? 'Yates en Charter' : 'Yachts for Charter'}</Link>
+          <span>/</span>
+          <span className="text-slate-800 font-semibold">{yacht.name}</span>
+        </nav>
+
+        {/* Title & Key Metadata */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
           <div>
-            <h2 className="text-2xl sm:text-3xl font-black text-white">
-              {isEs ? `Galería Oficial — ${yacht.name}` : `Official Photo Gallery — ${yacht.name}`}
-            </h2>
-            <p className="text-slate-400 text-sm mt-1">
-              {isEs ? 'Haz clic en cualquier fotografía para verla en pantalla completa' : 'Click any photo to view full screen'}
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#b45309] mb-1">
+              {isEs ? 'Cabo San Lucas, México · Charter Privado' : 'Cabo San Lucas, Mexico · Yacht for Charter'}
+            </p>
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-semibold tracking-tight text-slate-900 leading-[1.05]">
+              {yacht.name}
+            </h1>
+            <p className="mt-2 text-slate-500 text-sm sm:text-base max-w-2xl">
+              {isEs ? yacht.subtitleEs : yacht.subtitleEn}
             </p>
           </div>
-          <button
+          <div className="flex items-center gap-4 shrink-0">
+            <div className="text-left md:text-right">
+              <span className="text-[11px] uppercase tracking-[0.14em] text-slate-400 block">
+                {isEs ? 'Tarifa Desde' : 'Rates From'}
+              </span>
+              <span className="font-serif text-3xl font-semibold text-slate-900">
+                ${yacht.startingPrice.toLocaleString()} <span className="text-sm font-sans font-normal text-slate-500">USD</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setSubmitSuccess(false); setIsModalOpen(true); }}
+              className="px-5 py-3 bg-[#0f223d] hover:bg-[#19355c] text-white text-xs font-semibold uppercase tracking-[0.14em] rounded-md transition-colors shadow-sm"
+            >
+              {isEs ? 'Contactar Concierge' : 'Contact a Broker'}
+            </button>
+          </div>
+        </div>
+
+        {/* Photo Mosaic Grid */}
+        <div className="relative grid grid-cols-1 md:grid-cols-12 gap-2.5 rounded-xl overflow-hidden">
+          <div
             onClick={() => setLightboxIndex(0)}
-            className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold uppercase tracking-wider text-amber-300 border border-white/15 transition"
+            className="md:col-span-8 relative aspect-[16/10] md:aspect-auto md:h-[480px] cursor-pointer overflow-hidden bg-slate-100 group"
           >
-            {isEs ? `Ver ${yacht.gallery.length} Fotos` : `View All ${yacht.gallery.length} Photos`}
+            <img
+              src={yacht.gallery[0]?.src || yacht.coverImage}
+              alt={yacht.name}
+              className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-700"
+            />
+          </div>
+          <div className="md:col-span-4 grid grid-cols-2 md:grid-cols-1 gap-2.5 md:h-[480px]">
+            {(yacht.gallery.slice(1, 3).length > 0 ? yacht.gallery.slice(1, 3) : [yacht.gallery[0]]).map((img, i) => (
+              <div
+                key={i}
+                onClick={() => setLightboxIndex(i + 1)}
+                className="relative aspect-[4/3] md:aspect-auto md:h-full cursor-pointer overflow-hidden bg-slate-100 group"
+              >
+                <img
+                  src={img.src}
+                  alt={isEs ? img.titleEs : img.titleEn}
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700"
+                />
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(0)}
+            className="absolute bottom-4 right-4 inline-flex items-center gap-2 px-4 py-2 bg-white/95 hover:bg-white text-slate-900 text-xs font-semibold rounded-lg shadow-md border border-slate-200 transition"
+          >
+            <Images className="w-4 h-4" />
+            {isEs ? `Ver las ${yacht.gallery.length} fotos` : `Show all ${yacht.gallery.length} photos`}
           </button>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {yacht.gallery.slice(0, 8).map((img, idx) => (
-            <div
-              key={idx}
-              onClick={() => setLightboxIndex(idx)}
-              className={`group relative rounded-2xl overflow-hidden cursor-pointer border border-white/10 bg-slate-900 ${
-                idx === 0 ? 'col-span-2 row-span-2 aspect-[16/11]' : 'aspect-[4/3]'
-              }`}
-            >
-              <img
-                src={img.src}
-                alt={isEs ? img.titleEs : img.titleEn}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
-                <span className="text-xs font-semibold text-white">
-                  {isEs ? img.titleEs : img.titleEn}
-                </span>
-              </div>
+        {/* Quick Specs Strip (Sailo + N&J Inspired) */}
+        <div className="mt-6 py-5 border-y border-slate-200 grid grid-cols-2 sm:grid-cols-5 gap-6">
+          <div className="flex items-center gap-3">
+            <Ruler className="w-5 h-5 text-slate-400 shrink-0" />
+            <div>
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">{isEs ? 'Eslora' : 'Length'}</span>
+              <span className="text-sm font-semibold text-slate-900">{yacht.length}</span>
             </div>
-          ))}
+          </div>
+          <div className="flex items-center gap-3">
+            <Users className="w-5 h-5 text-slate-400 shrink-0" />
+            <div>
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">{isEs ? 'Invitados' : 'Guests'}</span>
+              <span className="text-sm font-semibold text-slate-900">{isEs ? `Hasta ${yacht.maxGuests}` : `Up to ${yacht.maxGuests}`}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <BedDouble className="w-5 h-5 text-slate-400 shrink-0" />
+            <div>
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">{isEs ? 'Camarotes' : 'Cabins'}</span>
+              <span className="text-sm font-semibold text-slate-900">{yacht.cabins}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Bath className="w-5 h-5 text-slate-400 shrink-0" />
+            <div>
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">{isEs ? 'Baños' : 'Bathrooms'}</span>
+              <span className="text-sm font-semibold text-slate-900">{yacht.bathrooms}</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Anchor className="w-5 h-5 text-slate-400 shrink-0" />
+            <div>
+              <span className="text-[11px] uppercase tracking-wider text-slate-400 block">{isEs ? 'Tripulación' : 'Captained'}</span>
+              <span className="text-sm font-semibold text-slate-900">{isEs ? 'Incluida' : 'Included'}</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* MAIN CONTENT + LIVE CHARTER CALCULATOR */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* LEFT COLUMN: DESCRIPTION, PACKAGES & INCLUSIONS */}
-        <div className="lg:col-span-7 space-y-10">
-          <div className="bg-slate-900/70 border border-white/10 rounded-3xl p-6 sm:p-8 space-y-4">
-            <h2 className="text-2xl font-black text-amber-400">
-              {isEs ? `Acerca de ${yacht.name}` : `About ${yacht.name}`}
-            </h2>
-            {(isEs ? yacht.descriptionEs : yacht.descriptionEn).map((p, i) => (
-              <p key={i} className="text-slate-300 leading-relaxed text-base">
-                {p}
-              </p>
-            ))}
+      {/* SECTION ANCHOR NAVIGATION */}
+      <div className="sticky top-20 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-6 overflow-x-auto no-scrollbar text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+          <a href="#overview" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Resumen' : 'Overview'}</a>
+          <a href="#rates" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Tarifas' : 'Charter Rates'}</a>
+          <a href="#specs" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Detalles' : 'Specifications'}</a>
+          <a href="#amenities" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Amenidades' : 'Amenities'}</a>
+          <a href="#reviews" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Reseñas' : 'Reviews'}</a>
+          <a href="#location" className="py-3.5 hover:text-slate-900 border-b-2 border-transparent hover:border-slate-900 whitespace-nowrap transition">{isEs ? 'Ubicación' : 'Location'}</a>
+        </div>
+      </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 pt-4 border-t border-white/10 text-sm">
-              <div>
-                <span className="text-slate-400 block text-xs">{isEs ? 'Constructor' : 'Builder'}</span>
-                <strong className="text-white">{yacht.builder}</strong>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-xs">{isEs ? 'Año / Refit' : 'Year / Refit'}</span>
-                <strong className="text-white">{yacht.year}</strong>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-xs">{isEs ? 'Tripulación' : 'Crew'}</span>
-                <strong className="text-white">{yacht.crew}</strong>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-xs">{isEs ? 'Pasajeros Incluidos' : 'Guests Included'}</span>
-                <strong className="text-white">{yacht.includedGuests} pax (Max {yacht.maxGuests})</strong>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-xs">{isEs ? 'Pasajero Adicional' : 'Extra Guest'}</span>
-                <strong className="text-amber-400">
-                  {yacht.extraGuestPrice > 0 ? `+$${yacht.extraGuestPrice} USD / pax` : (isEs ? 'Incluido (hasta 12)' : 'Included (up to 12)')}
-                </strong>
-              </div>
-              <div>
-                <span className="text-slate-400 block text-xs">{isEs ? 'Hora Extra' : 'Extra Hour'}</span>
-                <strong className="text-amber-400">+${yacht.extraHourPrice.toLocaleString()} USD / hr</strong>
-              </div>
+      {/* MAIN 2-COLUMN EDITORIAL LAYOUT + STICKY BOOKING CARD */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-12">
+        {/* LEFT COLUMN */}
+        <div className="lg:col-span-7 xl:col-span-8 space-y-12">
+          {/* OVERVIEW & HIGHLIGHTS */}
+          <div id="overview" className="scroll-mt-36 space-y-6">
+            <div className="w-10 h-1 bg-[#c2410c]" />
+            <div className="space-y-4">
+              {(isEs ? yacht.descriptionEs : yacht.descriptionEn).map((p, i) => (
+                <p key={i} className="text-slate-600 leading-relaxed text-[15px] sm:text-base">
+                  {p}
+                </p>
+              ))}
+            </div>
+
+            <div className="pt-4">
+              <h2 className="font-serif text-3xl font-semibold text-slate-900 mb-4">
+                {isEs ? 'Aspectos Destacados' : 'Highlights'}
+              </h2>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 text-sm text-slate-700">
+                {includedList.slice(0, 6).map((item, idx) => (
+                  <li key={idx} className="flex items-start gap-2.5">
+                    <span className="text-[#c2410c] font-bold mt-0.5">—</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
 
-          {/* PACKAGES LIST */}
-          <div className="space-y-4">
-            <h3 className="text-2xl font-black text-white">
-              {isEs ? 'Paquetes y Tarifas de Charter Privado' : 'Private Charter Packages & Transparent Rates'}
-            </h3>
-            <div className="grid grid-cols-1 gap-4">
+          {/* CHARTER RATES / PACKAGES */}
+          <div id="rates" className="scroll-mt-36 pt-8 border-t border-slate-200 space-y-5">
+            <div>
+              <h2 className="font-serif text-3xl font-semibold text-slate-900">
+                {isEs ? 'Tarifas de Charter Privado' : 'Charter Rates'}
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">
+                {isEs
+                  ? 'Selecciona la duración deseada para actualizar tu cotización en tiempo real.'
+                  : 'Select your preferred charter duration to update your instant estimate.'}
+              </p>
+            </div>
+            <div className="space-y-3">
               {yacht.packages.map(pkg => {
                 const isSelected = pkg.id === selectedPkg?.id;
                 return (
                   <div
                     key={pkg.id}
                     onClick={() => setSelectedPkgId(pkg.id)}
-                    className={`cursor-pointer rounded-2xl p-5 border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                    className={`cursor-pointer rounded-xl p-5 border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                       isSelected
-                        ? 'bg-amber-400/15 border-amber-400 shadow-lg'
-                        : 'bg-slate-900/60 border-white/10 hover:border-white/30'
+                        ? 'border-[#0f223d] bg-slate-50/90 ring-1 ring-[#0f223d]'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
                     }`}
                   >
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-lg text-white">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-semibold text-base text-slate-900">
                           {isEs ? pkg.nameEs : pkg.nameEn}
                         </span>
                         {pkg.popular && (
-                          <span className="px-2.5 py-0.5 text-[10px] font-black uppercase bg-amber-400 text-slate-950 rounded-full">
-                            {isEs ? 'Más Popular' : 'Most Popular'}
+                          <span className="px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider bg-[#0f223d] text-white rounded">
+                            {isEs ? 'Recomendado' : 'Most Popular'}
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-slate-300 mt-1">
+                      <p className="text-xs sm:text-sm text-slate-500 mt-1">
                         {isEs ? pkg.noteEs : pkg.noteEn}
                       </p>
                     </div>
                     <div className="sm:text-right shrink-0">
-                      <span className="text-2xl font-black text-amber-400">
-                        ${pkg.price.toLocaleString()} USD
+                      <span className="font-serif text-2xl font-semibold text-slate-900">
+                        ${pkg.price.toLocaleString()} <span className="text-xs font-sans font-normal text-slate-500">USD</span>
                       </span>
                       <span className="block text-xs text-slate-400">
-                        {pkg.hours} {isEs ? 'Horas · Yate Privado' : 'Hours · Private Charter'}
+                        {pkg.hours} {isEs ? 'Horas · Privado' : 'Hours · Private'}
                       </span>
                     </div>
                   </div>
@@ -918,76 +950,241 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
             </div>
           </div>
 
-          {/* WHAT'S INCLUDED */}
-          <div className="bg-slate-900/70 border border-white/10 rounded-3xl p-6 sm:p-8">
-            <h3 className="text-xl font-black text-white mb-4 flex items-center gap-2">
-              <CheckCircle2 className="w-6 h-6 text-emerald-400" />
-              {isEs ? '¿Qué Incluye Tu Charter Privado?' : 'What’s Included With Every Charter'}
-            </h3>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {(isEs ? yacht.includedEs : yacht.includedEn).map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-200">
-                  <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          {/* CHARTER DETAILS ACCORDION (NORTHROP & JOHNSON STYLE) */}
+          <div id="specs" className="scroll-mt-36 pt-8 border-t border-slate-200 space-y-4">
+            <h2 className="font-serif text-3xl font-semibold text-slate-900">
+              {isEs ? 'Detalles y Especificaciones' : 'Charter Details'}
+            </h2>
+
+            {/* Specifications */}
+            <div className="border-b border-slate-200">
+              <button
+                type="button"
+                onClick={() => setOpenAccordion(openAccordion === 'specs' ? '' : 'specs')}
+                className="w-full py-4 flex items-center justify-between text-left"
+              >
+                <span className="text-sm font-semibold text-slate-900">{isEs ? 'Especificaciones Técnicas' : 'Specifications'}</span>
+                {openAccordion === 'specs' ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
+              </button>
+              {openAccordion === 'specs' && (
+                <div className="pb-6 grid grid-cols-2 sm:grid-cols-3 gap-y-4 gap-x-6 text-sm">
+                  <div>
+                    <span className="text-xs text-slate-400 block">{isEs ? 'Constructor' : 'Builder'}</span>
+                    <span className="font-medium text-slate-900">{yacht.builder}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block">{isEs ? 'Año / Refit' : 'Build / Refit'}</span>
+                    <span className="font-medium text-slate-900">{yacht.year}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block">{isEs ? 'Eslora' : 'Length'}</span>
+                    <span className="font-medium text-slate-900">{yacht.length}</span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block">{isEs ? 'Invitados Incluidos' : 'Guests Included'}</span>
+                    <span className="font-medium text-slate-900">{yacht.includedGuests} ({isEs ? 'Máx' : 'Max'} {yacht.maxGuests})</span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block">{isEs ? 'Invitado Adicional' : 'Extra Guest'}</span>
+                    <span className="font-medium text-slate-900">
+                      {yacht.extraGuestPrice > 0 ? `+$${yacht.extraGuestPrice} USD` : (isEs ? 'Incluido' : 'Included')}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-xs text-slate-400 block">{isEs ? 'Hora Adicional' : 'Extra Hour'}</span>
+                    <span className="font-medium text-slate-900">+${yacht.extraHourPrice.toLocaleString()} USD / hr</span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Accommodations */}
+            <div className="border-b border-slate-200">
+              <button
+                type="button"
+                onClick={() => setOpenAccordion(openAccordion === 'accommodations' ? '' : 'accommodations')}
+                className="w-full py-4 flex items-center justify-between text-left"
+              >
+                <span className="text-sm font-semibold text-slate-900">{isEs ? 'Acomodaciones y Espacios' : 'Accommodations'}</span>
+                {openAccordion === 'accommodations' ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
+              </button>
+              {openAccordion === 'accommodations' && (
+                <div className="pb-6 text-sm text-slate-600 space-y-2">
+                  <p>
+                    <strong className="text-slate-900">{isEs ? 'Camarotes:' : 'Cabins:'}</strong> {yacht.cabins} ·{' '}
+                    <strong className="text-slate-900">{isEs ? 'Baños:' : 'Bathrooms:'}</strong> {yacht.bathrooms}
+                  </p>
+                  <p>
+                    {isEs
+                      ? `Capacidad máxima para ${yacht.maxGuests} invitados en navegación diurna privada por la bahía de Cabo San Lucas, El Arco y las calas de Santa María y Chileno.`
+                      : `Accommodates up to ${yacht.maxGuests} day guests in complete privacy along Cabo San Lucas Bay, Land's End, Santa Maria, and Chileno Cove.`}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            {/* Crew */}
+            <div className="border-b border-slate-200">
+              <button
+                type="button"
+                onClick={() => setOpenAccordion(openAccordion === 'crew' ? '' : 'crew')}
+                className="w-full py-4 flex items-center justify-between text-left"
+              >
+                <span className="text-sm font-semibold text-slate-900">{isEs ? 'Tripulación y Servicio' : 'Crew & Hospitality'}</span>
+                {openAccordion === 'crew' ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
+              </button>
+              {openAccordion === 'crew' && (
+                <div className="pb-6 text-sm text-slate-600 space-y-2">
+                  <p className="font-medium text-slate-900">{yacht.crew}</p>
+                  <p>
+                    {isEs
+                      ? 'Tripulación certificada, bilingüe y con amplia experiencia en hospitalidad de lujo en Los Cabos. Servicio discreto, seguro y personalizado.'
+                      : 'Licensed, bilingual superyacht crew dedicated to discreet, five-star hospitality throughout your voyage in Los Cabos.'}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* AMENITIES & INCLUDED (SAILO CLEAN GRID) */}
+          <div id="amenities" className="scroll-mt-36 pt-8 border-t border-slate-200 space-y-5">
+            <h2 className="font-serif text-3xl font-semibold text-slate-900">
+              {isEs ? 'Amenidades y Qué Incluye' : 'Amenities & Inclusions'}
+            </h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {visibleAmenities.map((item, idx) => (
+                <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-700">
+                  <CheckCircle2 className="w-4 h-4 text-[#0f223d] shrink-0 mt-0.5" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
+            {includedList.length > 6 && (
+              <button
+                type="button"
+                onClick={() => setShowAllAmenities(!showAllAmenities)}
+                className="text-sm font-semibold text-slate-900 underline underline-offset-4 hover:text-[#c2410c] transition"
+              >
+                {showAllAmenities
+                  ? (isEs ? 'Mostrar menos' : 'Show less')
+                  : (isEs ? `Ver las ${includedList.length} inclusiones` : `Show all (${includedList.length})`)}
+              </button>
+            )}
           </div>
-        </div>
 
-        {/* RIGHT COLUMN: INTERACTIVE CHARTER & TRANSFER CALCULATOR */}
-        <div className="lg:col-span-5">
-          <div className="sticky top-20 bg-slate-900 border border-amber-400/30 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+          {/* REVIEWS SUMMARY (SAILO STYLE) */}
+          <div id="reviews" className="scroll-mt-36 pt-8 border-t border-slate-200 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
-                  {isEs ? 'Cotizador Instantáneo' : 'Instant Charter Calculator'}
-                </span>
-                <h3 className="text-xl font-black text-white">{yacht.name}</h3>
+                <h2 className="font-serif text-3xl font-semibold text-slate-900">
+                  {isEs ? 'Reseñas Verificadas' : 'Guest Reviews'}
+                </h2>
+                <p className="text-sm text-slate-500 mt-1">
+                  {isEs ? 'Calificación promedio de clientes Ballard Tours en Los Cabos' : 'Verified guest ratings with Ballard Tours Concierge'}
+                </p>
               </div>
-              <div className="text-right">
-                <span className="text-xs text-slate-400 block">{isEs ? 'Total Estimado' : 'Estimated Total'}</span>
-                <span className="text-2xl font-black text-amber-400">${totalEstimated.toLocaleString()} USD</span>
+              <div className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <span className="text-2xl font-bold text-slate-900">4.9</span>
+                <div>
+                  <div className="flex text-amber-500 text-xs">★★★★★</div>
+                  <span className="text-[11px] text-slate-500">Google Verified</span>
+                </div>
               </div>
             </div>
 
-            {/* 1. PACKAGE SELECTOR */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-3 text-sm">
+              {[
+                { label: isEs ? 'Limpieza y Mantenimiento' : 'Cleanliness & Condition', score: '5.0' },
+                { label: isEs ? 'Tripulación y Hospitalidad' : 'Crew & Hospitality', score: '5.0' },
+                { label: isEs ? 'Puntualidad y Logística' : 'Accuracy & Logistics', score: '4.9' },
+                { label: isEs ? 'Comunicación Concierge' : 'Concierge Communication', score: '5.0' }
+              ].map((metric, i) => (
+                <div key={i} className="flex items-center justify-between gap-4">
+                  <span className="text-slate-600">{metric.label}</span>
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-slate-900 rounded-full w-[98%]" />
+                    </div>
+                    <span className="font-semibold text-slate-900 text-xs w-6 text-right">{metric.score}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* LOCATION & DESTINATION GUIDE */}
+          <div id="location" className="scroll-mt-36 pt-8 border-t border-slate-200 space-y-4">
+            <h2 className="font-serif text-3xl font-semibold text-slate-900">
+              {isEs ? 'Ubicación y Guía de Navegación' : 'Location & Cruising Guide'}
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              {isEs
+                ? 'Todos nuestros charters privados zarpan desde la Marina de Cabo San Lucas. Navega frente a El Arco, Playa del Amor, Roca Pelícano y fondea en las aguas cristalinas de Bahía Santa María o Bahía Chileno. Podemos coordinar tu traslado privado redondo en SUV de lujo o Sprinter desde cualquier hotel o villa.'
+                : 'All private charters depart from Cabo San Lucas Marina. Cruise past El Arco, Lover’s Beach, and Pelican Rock before anchoring in the turquoise waters of Santa Maria or Chileno Bay. Seamless round-trip luxury SUV or Sprinter transfers from your resort or villa can be added directly to your charter.'}
+            </p>
+            <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 pt-1">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100">
+                <MapPin className="w-3.5 h-3.5 text-[#c2410c]" /> Marina Cabo San Lucas, B.C.S.
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100">
+                <Clock className="w-3.5 h-3.5 text-[#0f223d]" /> {isEs ? 'Respuesta Concierge < 15 min' : 'Concierge Response < 15 min'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: CLEAN WHITE STICKY BOOKING CARD (SAILO STYLE) */}
+        <div className="lg:col-span-5 xl:col-span-4">
+          <div className="sticky top-36 bg-white border border-slate-200 rounded-2xl p-6 shadow-[0_12px_40px_-15px_rgba(15,23,42,0.12)] space-y-5">
+            <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
+              <div>
+                <span className="text-xs text-slate-400 block">{isEs ? 'Total Estimado' : 'Estimated Total'}</span>
+                <span className="font-serif text-3xl font-semibold text-slate-900">
+                  ${totalEstimated.toLocaleString()} <span className="text-xs font-sans font-normal text-slate-500">USD</span>
+                </span>
+              </div>
+              <span className="text-xs font-medium text-slate-500">
+                {selectedPkg?.hours}h · {guestCount} {isEs ? 'pax' : 'guests'}
+              </span>
+            </div>
+
+            {/* Package */}
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                1. {isEs ? 'Selecciona Duración / Experiencia' : 'Select Charter Package'}
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                {isEs ? 'Duración / Experiencia' : 'Duration'}
               </label>
               <select
                 value={selectedPkg?.id || ''}
                 onChange={e => setSelectedPkgId(e.target.value)}
-                className="w-full rounded-xl bg-slate-950 border border-white/15 px-4 py-3 text-sm text-white focus:border-amber-400 focus:outline-none"
+                className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
               >
                 {yacht.packages.map(pkg => (
                   <option key={pkg.id} value={pkg.id}>
-                    {(isEs ? pkg.nameEs : pkg.nameEn)} — ${pkg.price.toLocaleString()} USD
+                    {(isEs ? pkg.nameEs : pkg.nameEn)} — ${pkg.price.toLocaleString()}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* 2. GUESTS & EXTRA HOURS */}
+            {/* Guests & Extra Hours */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                  2. {isEs ? `Pasajeros (Máx ${yacht.maxGuests})` : `Guests (Max ${yacht.maxGuests})`}
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  {isEs ? `Invitados (Máx ${yacht.maxGuests})` : `Guests (Max ${yacht.maxGuests})`}
                 </label>
-                <div className="flex items-center justify-between bg-slate-950 border border-white/15 rounded-xl px-3 py-2">
+                <div className="flex items-center justify-between border border-slate-300 rounded-lg px-2.5 py-1.5">
                   <button
                     type="button"
                     onClick={() => setGuestCount(Math.max(1, guestCount - 1))}
-                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white"
+                    className="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-800"
                   >
                     -
                   </button>
-                  <span className="font-black text-base text-white">{guestCount}</span>
+                  <span className="font-semibold text-sm text-slate-900">{guestCount}</span>
                   <button
                     type="button"
                     onClick={() => setGuestCount(Math.min(yacht.maxGuests, guestCount + 1))}
-                    className="w-8 h-8 rounded-lg bg-amber-400 hover:bg-amber-300 font-bold text-slate-950"
+                    className="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-800"
                   >
                     +
                   </button>
@@ -995,22 +1192,22 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                  3. {isEs ? 'Horas Extra' : 'Extra Hours'} (+${yacht.extraHourPrice}/hr)
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  {isEs ? 'Horas Extra' : 'Extra Hours'}
                 </label>
-                <div className="flex items-center justify-between bg-slate-950 border border-white/15 rounded-xl px-3 py-2">
+                <div className="flex items-center justify-between border border-slate-300 rounded-lg px-2.5 py-1.5">
                   <button
                     type="button"
                     onClick={() => setExtraHours(Math.max(0, extraHours - 1))}
-                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-white"
+                    className="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-800"
                   >
                     -
                   </button>
-                  <span className="font-black text-base text-white">{extraHours}h</span>
+                  <span className="font-semibold text-sm text-slate-900">{extraHours}h</span>
                   <button
                     type="button"
                     onClick={() => setExtraHours(Math.min(6, extraHours + 1))}
-                    className="w-8 h-8 rounded-lg bg-amber-400 hover:bg-amber-300 font-bold text-slate-950"
+                    className="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-semibold text-slate-800"
                   >
                     +
                   </button>
@@ -1018,174 +1215,189 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
               </div>
             </div>
 
-            {/* 3. DATE & TIME */}
+            {/* Date & Departure */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                  {isEs ? 'Fecha Deseada' : 'Preferred Date'}
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  {isEs ? 'Fecha' : 'Date'}
                 </label>
                 <input
                   type="date"
                   value={charterDate}
                   onChange={e => setCharterDate(e.target.value)}
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
-                  {isEs ? 'Hora de Salida' : 'Departure Time'}
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                  {isEs ? 'Salida' : 'Departure'}
                 </label>
                 <select
                   value={departureTime}
                   onChange={e => setDepartureTime(e.target.value)}
-                  className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2.5 text-sm text-white"
+                  className="w-full rounded-lg bg-white border border-slate-300 px-2.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                 >
-                  <option value="09:00 AM">09:00 AM (Morning Snorkel)</option>
-                  <option value="10:00 AM">10:00 AM (Day Charter)</option>
-                  <option value="01:00 PM">01:00 PM (Afternoon & Sunset)</option>
-                  <option value="04:00 PM">04:00 PM (Golden Hour Sunset)</option>
+                  <option value="09:00 AM">09:00 AM</option>
+                  <option value="10:00 AM">10:00 AM</option>
+                  <option value="01:00 PM">01:00 PM</option>
+                  <option value="04:00 PM">04:00 PM</option>
                 </select>
               </div>
             </div>
 
-            {/* 4. PRIVATE HOTEL-TO-MARINA ROUND-TRIP TRANSFER */}
-            <div className="pt-2 border-t border-white/10">
-              <label className="block text-xs font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5">
-                <Car className="w-4 h-4" />
-                {isEs ? 'Transporte Privado Redondo Hotel ↔ Marina (Opcional)' : 'Add Private Hotel ↔ Marina Transfer (Optional)'}
+            {/* Captain & Fuel Badges (Sailo Style) */}
+            <div className="grid grid-cols-2 gap-2 py-3 border-y border-slate-100">
+              <div className="flex items-center gap-2 text-xs text-slate-700">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div>
+                  <span className="font-semibold block leading-tight">{isEs ? 'Capitán' : 'Captain'}</span>
+                  <span className="text-[11px] text-slate-400">{isEs ? 'Incluido' : 'Included'}</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-slate-700">
+                <Fuel className="w-4 h-4 text-emerald-600 shrink-0" />
+                <div>
+                  <span className="font-semibold block leading-tight">{isEs ? 'Combustible' : 'Fuel'}</span>
+                  <span className="text-[11px] text-slate-400">{isEs ? 'Incluido' : 'Included'}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Optional Ground Transfer */}
+            <div>
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 flex items-center gap-1.5">
+                <Car className="w-3.5 h-3.5 text-slate-600" />
+                {isEs ? 'Traslado Hotel ↔ Marina (Opcional)' : 'Hotel ↔ Marina Transfer (Optional)'}
               </label>
               <select
                 value={transportId}
                 onChange={e => setTransportId(e.target.value)}
-                className="w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2.5 text-xs sm:text-sm text-white"
+                className="w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-slate-900 focus:outline-none"
               >
                 {GROUND_TRANSPORT_OPTIONS.map(opt => (
                   <option key={opt.id} value={opt.id}>
-                    {isEs ? opt.nameEs : opt.nameEn} {opt.price > 0 ? `(+$${opt.price} USD)` : ''}
+                    {isEs ? opt.nameEs : opt.nameEn} {opt.price > 0 ? `(+$${opt.price})` : ''}
                   </option>
                 ))}
               </select>
               {transportId !== 'none' && (
                 <input
                   type="text"
-                  placeholder={isEs ? 'Nombre de tu Hotel o Villa en Los Cabos...' : 'Your Hotel or Villa Name in Los Cabos...'}
+                  placeholder={isEs ? 'Nombre de tu Hotel o Villa...' : 'Your Hotel or Villa Name...'}
                   value={hotelName}
                   onChange={e => setHotelName(e.target.value)}
-                  className="mt-2 w-full rounded-xl bg-slate-950 border border-white/15 px-3 py-2 text-sm text-white placeholder-slate-500"
+                  className="mt-2 w-full rounded-lg bg-white border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 focus:border-slate-900 focus:outline-none"
                 />
               )}
             </div>
 
-            {/* PRICE BREAKDOWN */}
-            <div className="bg-slate-950/90 rounded-2xl p-4 space-y-2 text-sm border border-white/10">
-              <div className="flex justify-between text-slate-300">
-                <span>{isEs ? selectedPkg?.nameEs : selectedPkg?.nameEn}</span>
-                <span className="font-bold text-white">${selectedPkg?.price.toLocaleString()} USD</span>
+            {/* Price Breakdown */}
+            <div className="space-y-2 text-xs sm:text-sm pt-1">
+              <div className="flex justify-between text-slate-600">
+                <span>{isEs ? 'Charter Base' : 'Base Charter'} ({selectedPkg?.hours}h)</span>
+                <span className="font-medium text-slate-900">${selectedPkg?.price.toLocaleString()}</span>
               </div>
               {extraGuestsCount > 0 && (
-                <div className="flex justify-between text-slate-300">
-                  <span>{extraGuestsCount} {isEs ? 'Pasajeros adicionales' : 'Extra guests'}</span>
-                  <span className="font-bold text-amber-400">+${extraGuestsTotal.toLocaleString()} USD</span>
+                <div className="flex justify-between text-slate-600">
+                  <span>{extraGuestsCount} {isEs ? 'Invitados extra' : 'Extra guests'}</span>
+                  <span className="font-medium text-slate-900">+${extraGuestsTotal.toLocaleString()}</span>
                 </div>
               )}
               {extraHours > 0 && (
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-slate-600">
                   <span>{extraHours} {isEs ? 'Hora(s) extra' : 'Extra hour(s)'}</span>
-                  <span className="font-bold text-amber-400">+${extraHoursTotal.toLocaleString()} USD</span>
+                  <span className="font-medium text-slate-900">+${extraHoursTotal.toLocaleString()}</span>
                 </div>
               )}
               {transportTotal > 0 && (
-                <div className="flex justify-between text-slate-300">
-                  <span>{isEs ? 'Traslado Privado Redondo a Marina' : 'Private Round-Trip Marina Transfer'}</span>
-                  <span className="font-bold text-emerald-400">+${transportTotal} USD</span>
+                <div className="flex justify-between text-slate-600">
+                  <span>{isEs ? 'Traslado Privado' : 'Private Transfer'}</span>
+                  <span className="font-medium text-slate-900">+${transportTotal}</span>
                 </div>
               )}
-              <div className="border-t border-white/10 pt-2 flex justify-between items-center text-base font-black">
-                <span className="text-white">{isEs ? 'Total Estimado' : 'Estimated Total'}</span>
-                <span className="text-amber-400 text-xl">${totalEstimated.toLocaleString()} USD</span>
+              <div className="border-t border-slate-200 pt-2.5 flex justify-between items-center text-sm font-semibold text-slate-900">
+                <span>{isEs ? 'Total Estimado' : 'Total Estimate'}</span>
+                <span>${totalEstimated.toLocaleString()} USD</span>
               </div>
             </div>
 
-            {/* CTA BUTTONS */}
-            <div className="space-y-3">
+            {/* CTAs */}
+            <div className="space-y-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => { setSubmitSuccess(false); setIsModalOpen(true); }}
-                className="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black uppercase tracking-wider text-sm shadow-lg transition flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-5 rounded-lg bg-[#0f223d] hover:bg-[#19355c] text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-sm"
               >
                 <Calendar className="w-4 h-4" />
-                {isEs ? 'Solicitar Disponibilidad y Reservar' : 'Check Availability & Request Charter'}
+                {isEs ? 'Solicitar Disponibilidad' : 'Request Availability'}
               </button>
 
               <a
                 href={`https://wa.me/526121943286?text=${whatsappMessage}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-3.5 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition flex items-center justify-center gap-2"
+                className="w-full py-3 px-5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm transition flex items-center justify-center gap-2"
               >
-                <MessageCircle className="w-4 h-4" />
-                {isEs ? 'Cotizar por WhatsApp Concierge' : 'Instant Quote via WhatsApp'}
+                <MessageCircle className="w-4 h-4 text-emerald-600" />
+                {isEs ? 'Mensaje al Concierge' : 'Message Concierge'}
               </a>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SIMILAR BOATS / BARCOS SIMILARES */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 border-t border-white/10">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8">
-          <div>
-            <span className="text-xs font-black uppercase tracking-widest text-amber-400">
-              {isEs ? 'Explora Más Opciones en Cabo San Lucas' : 'Explore More Vessels in Cabo San Lucas'}
-            </span>
-            <h2 className="text-3xl font-black text-white mt-1">
-              {isEs ? 'Barcos y Yates Similares en Nuestra Flota' : 'Similar Yachts & Boats in Our Cabo Fleet'}
-            </h2>
+      {/* SIMILAR YACHTS FOR CHARTER (NORTHROP & JOHNSON STYLE) */}
+      <section className="bg-slate-50 border-t border-slate-200 py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-end justify-between mb-8">
+            <div>
+              <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-slate-900">
+                {isEs ? 'Yates Similares para Charter' : 'Similar Yachts for Charter'}
+              </h2>
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {similarYachts.map(item => (
-            <Link
-              key={item.slug}
-              to={`/yachts/${item.slug}`}
-              className="group bg-slate-900 border border-white/10 rounded-3xl overflow-hidden hover:border-amber-400/60 transition-all flex flex-col"
-            >
-              <div className="relative aspect-[16/10] overflow-hidden bg-slate-800">
-                <img
-                  src={item.coverImage}
-                  alt={item.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-black uppercase bg-slate-950/80 text-amber-400 border border-amber-400/30">
-                  {item.length}
-                </span>
-              </div>
-              <div className="p-5 flex-1 flex flex-col justify-between">
-                <div>
-                  <h3 className="text-lg font-black text-white group-hover:text-amber-400 transition-colors">
-                    {item.name}
-                  </h3>
-                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                    {isEs ? item.subtitleEs : item.subtitleEn}
-                  </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {similarYachts.map(item => (
+              <Link
+                key={item.slug}
+                to={`/yachts/${item.slug}`}
+                className="group bg-white border border-slate-200 rounded-lg overflow-hidden hover:shadow-lg transition-all flex flex-col"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
+                  <img
+                    src={item.coverImage}
+                    alt={item.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
                 </div>
-                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
+                <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
-                    <span className="text-[10px] uppercase text-slate-400 block">
-                      {isEs ? 'Desde' : 'Starting at'}
-                    </span>
-                    <span className="text-base font-black text-amber-400">
-                      ${item.startingPrice.toLocaleString()} USD
-                    </span>
+                    <h3 className="font-serif text-xl font-semibold text-slate-900 group-hover:text-[#0f223d] transition-colors">
+                      {item.name}
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {item.length} · {item.builder} · {item.year}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {item.cabins} · {isEs ? `Hasta ${item.maxGuests} inv.` : `Up to ${item.maxGuests} guests`}
+                    </p>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-white group-hover:translate-x-1 transition-transform">
-                    {isEs ? 'Ver Yate' : 'View Yacht'} <ArrowRight className="w-3.5 h-3.5 text-amber-400" />
-                  </span>
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-end justify-between">
+                    <div>
+                      <span className="text-[11px] text-slate-400 block">
+                        {isEs ? 'tarifa desde' : 'charter rates from'}
+                      </span>
+                      <span className="text-base font-semibold text-slate-900">
+                        ${item.startingPrice.toLocaleString()} USD
+                      </span>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-slate-400 group-hover:text-slate-900 group-hover:translate-x-1 transition-all" />
+                  </div>
                 </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -1214,7 +1426,7 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
             <img
               src={yacht.gallery[lightboxIndex]?.src}
               alt={yacht.name}
-              className="max-h-[78vh] w-auto object-contain rounded-xl"
+              className="max-h-[78vh] w-auto object-contain rounded-lg"
             />
             <p className="mt-3 text-sm text-slate-300 font-medium">
               {isEs ? yacht.gallery[lightboxIndex]?.titleEs : yacht.gallery[lightboxIndex]?.titleEn} ({lightboxIndex + 1} / {yacht.gallery.length})
@@ -1232,33 +1444,33 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
         </div>
       )}
 
-      {/* INQUIRY MODAL */}
+      {/* CLEAN EDITORIAL INQUIRY MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-slate-900 border border-white/15 rounded-3xl max-w-lg w-full p-6 sm:p-8 relative text-white shadow-2xl">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 sm:p-8 relative text-slate-900 shadow-2xl">
             <button
               onClick={() => setIsModalOpen(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-white"
+              className="absolute top-5 right-5 text-slate-400 hover:text-slate-800"
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5" />
             </button>
 
             {submitSuccess ? (
               <div className="text-center py-6 space-y-4">
-                <CheckCircle2 className="w-16 h-16 text-emerald-400 mx-auto" />
-                <h3 className="text-2xl font-black">
-                  {isEs ? `¡Solicitud #${reservationNumber} Recibida!` : `Charter Inquiry #${reservationNumber} Received!`}
+                <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
+                <h3 className="font-serif text-3xl font-semibold text-slate-900">
+                  {isEs ? `Solicitud #${reservationNumber} Recibida` : `Inquiry #${reservationNumber} Received`}
                 </h3>
-                <p className="text-slate-300 text-sm">
+                <p className="text-slate-600 text-sm">
                   {isEs
-                    ? `Nuestro concierge náutico de Ballard Tours revisará la disponibilidad de ${yacht.name} y te contactará en breve.`
+                    ? `Nuestro concierge náutico de Ballard Tours confirmará la disponibilidad de ${yacht.name} en breve.`
                     : `Our Ballard Tours Yacht Concierge has received your request for ${yacht.name} and will confirm availability shortly.`}
                 </p>
                 <a
                   href={`https://wa.me/526121943286?text=${whatsappMessage}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-[#0f223d] hover:bg-[#19355c] text-white font-semibold text-sm"
                 >
                   <MessageCircle className="w-4 h-4" />
                   {isEs ? 'Confirmar ahora por WhatsApp' : 'Fast-Track via WhatsApp'}
@@ -1267,19 +1479,19 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
             ) : (
               <form onSubmit={handleInquirySubmit} className="space-y-4">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.15em] text-[#c2410c]">
                     {yacht.name}
                   </span>
-                  <h3 className="text-2xl font-black mt-0.5">
-                    {isEs ? 'Reservar / Consultar Disponibilidad' : 'Request Charter Availability'}
+                  <h3 className="font-serif text-3xl font-semibold text-slate-900 mt-0.5">
+                    {isEs ? 'Solicitar Disponibilidad' : 'Request Charter Availability'}
                   </h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    {(isEs ? selectedPkg?.nameEs : selectedPkg?.nameEn)} · {guestCount} {isEs ? 'pasajeros' : 'guests'} · Total Est: ${totalEstimated.toLocaleString()} USD
+                  <p className="text-xs text-slate-500 mt-1">
+                    {(isEs ? selectedPkg?.nameEs : selectedPkg?.nameEn)} · {guestCount} {isEs ? 'invitados' : 'guests'} · Est: ${totalEstimated.toLocaleString()} USD
                   </p>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     {isEs ? 'Nombre Completo *' : 'Full Name *'}
                   </label>
                   <input
@@ -1287,25 +1499,23 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
                     required
                     value={clientName}
                     onChange={e => setClientName(e.target.value)}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
-                      Email *
-                    </label>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Email *</label>
                     <input
                       type="email"
                       required
                       value={clientEmail}
                       onChange={e => setClientEmail(e.target.value)}
-                      className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                      className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
                       {isEs ? 'Teléfono / WhatsApp *' : 'Phone / WhatsApp *'}
                     </label>
                     <input
@@ -1313,40 +1523,40 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
                       required
                       value={clientPhone}
                       onChange={e => setClientPhone(e.target.value)}
-                      className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                      className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
-                      {isEs ? '🛬 Fecha Llegada a Cabo *' : '🛬 Arrival Date in Cabo *'}
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isEs ? 'Fecha Llegada a Cabo *' : 'Arrival Date in Cabo *'}
                     </label>
                     <input
                       type="date"
                       required
                       value={clientArrivalDate}
                       onChange={e => setClientArrivalDate(e.target.value)}
-                      className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                      className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
-                      {isEs ? '🛫 Fecha Salida de Cabo *' : '🛫 Departure Date from Cabo *'}
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isEs ? 'Fecha Salida de Cabo *' : 'Departure Date from Cabo *'}
                     </label>
                     <input
                       type="date"
                       required
                       value={clientDepartureDate}
                       onChange={e => setClientDepartureDate(e.target.value)}
-                      className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white"
+                      className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     {isEs ? 'Preferencias de Menú, Bebidas o Celebración' : 'Menu Preferences, Drinks or Celebration Notes'}
                   </label>
                   <textarea
@@ -1354,14 +1564,14 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
                     value={specialRequests}
                     onChange={e => setSpecialRequests(e.target.value)}
                     placeholder={isEs ? 'Cumpleaños, alergias alimentarias, bebidas favoritas...' : 'Birthday celebration, dietary notes, favorite spirits...'}
-                    className="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2 text-sm text-white"
+                    className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-3.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black uppercase tracking-wider text-sm transition"
+                  className="w-full py-3.5 rounded-lg bg-[#0f223d] hover:bg-[#19355c] text-white font-semibold text-sm transition"
                 >
                   {isSubmitting
                     ? (isEs ? 'Enviando...' : 'Sending Inquiry...')
