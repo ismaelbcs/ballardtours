@@ -11,6 +11,7 @@ import { db } from './firebase';
 import { sendEmail } from './utils/sendEmail';
 import { getNextReservationNumber } from './utils/reservationCounter';
 import { HeroReviewsBadge } from './HeroReviewsBadge';
+import PhoneInputWithCountry from './components/PhoneInputWithCountry';
 
 export const YACHTS_CATALOG = {
   'baja-therapy': {
@@ -1941,39 +1942,12 @@ export function YachtCharterPage({ lang = 'en', yachtSlug }) {
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       {isEs ? 'Teléfono / WhatsApp *' : 'Phone / WhatsApp *'}
                     </label>
-                    <input
-                      type="tel"
-                      required
+                    <PhoneInputWithCountry
                       value={clientPhone}
-                      onChange={e => setClientPhone(e.target.value)}
-                      className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {isEs ? 'Fecha Llegada a Cabo *' : 'Arrival Date in Cabo *'}
-                    </label>
-                    <input
-                      type="date"
+                      onChange={setClientPhone}
+                      lang={isEs ? 'es' : 'en'}
+                      theme="light"
                       required
-                      value={clientArrivalDate}
-                      onChange={e => setClientArrivalDate(e.target.value)}
-                      className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      {isEs ? 'Fecha Salida de Cabo *' : 'Departure Date from Cabo *'}
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={clientDepartureDate}
-                      onChange={e => setClientDepartureDate(e.target.value)}
-                      className="w-full rounded-lg bg-white border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
                     />
                   </div>
                 </div>

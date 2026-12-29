@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 
 import Footer from './Footer';
 
+import PhoneInputWithCountry from './components/PhoneInputWithCountry';
+
 import TermsAndConditions from './TermsAndConditions';
 
 import AboutUs from './AboutUs';
@@ -2385,10 +2387,6 @@ export default function App() {
     const basicos = datosCliente.clienteNombre.trim() && datosCliente.clienteApellidos.trim() && datosCliente.clienteTelefono.trim() && datosCliente.clienteEmail.includes('@');
 
     if (!basicos) return false;
-
-    const arrivalGlobal = datosCliente.fechaLlegadaEstancia || carrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada || '';
-    const departureGlobal = datosCliente.fechaSalidaEstancia || carrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida || '';
-    if (!arrivalGlobal || !departureGlobal) return false;
 
 
 
@@ -5685,19 +5683,9 @@ export default function App() {
                               </select>
                             </div>
 
-                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
-                              <div className="flex flex-col">
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha de la Cena</label>
-                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-                              </div>
-                              <div className="flex flex-col">
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
-                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-                              </div>
-                              <div className="flex flex-col">
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
-                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-                              </div>
+                            <div className="flex flex-col md:col-span-2">
+                              <label className="text-sm font-semibold text-gray-700 mb-2">Fecha de la Cena</label>
+                              <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full md:w-1/2 p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
                             </div>
 
                             <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -5925,31 +5913,11 @@ export default function App() {
 
 
 
-                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="flex flex-col md:col-span-2">
 
-                              <div className="flex flex-col">
+                              <label className="text-sm font-semibold text-gray-700 mb-2">Fecha del Traslado</label>
 
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha del Traslado</label>
-
-                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
-
-                              <div className="flex flex-col">
-
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
-
-                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
-
-                              <div className="flex flex-col">
-
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
-
-                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
+                              <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full md:w-1/2 p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
 
                             </div>
 
@@ -6262,31 +6230,11 @@ export default function App() {
 
 
 
-                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="flex flex-col md:col-span-2">
 
-                              <div className="flex flex-col">
+                              <label className="text-sm font-semibold text-gray-700 mb-2">Fecha del Golf</label>
 
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha del Golf</label>
-
-                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
-
-                              <div className="flex flex-col">
-
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
-
-                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
-
-                              <div className="flex flex-col">
-
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
-
-                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
+                              <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full md:w-1/2 p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
 
                             </div>
 
@@ -6554,31 +6502,11 @@ export default function App() {
 
 
 
-                            <div className="flex flex-col md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="flex flex-col md:col-span-2">
 
-                              <div className="flex flex-col">
+                              <label className="text-sm font-semibold text-gray-700 mb-2">Fecha de Salida Nocturna</label>
 
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha de Salida Nocturna</label>
-
-                                <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
-
-                              <div className="flex flex-col">
-
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Llegada Cliente</label>
-
-                                <input type="date" name="fechaLlegada" value={reserva.fechaLlegada} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
-
-                              <div className="flex flex-col">
-
-                                <label className="text-sm font-semibold text-gray-700 mb-2">Fecha Salida Cliente</label>
-
-                                <input type="date" name="fechaSalida" value={reserva.fechaSalida} onChange={handleChange} className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
-
-                              </div>
+                              <input type="date" name="fechaActividad" value={reserva.fechaActividad} onChange={handleChange} className="w-full md:w-1/2 p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-900 outline-none text-gray-700" />
 
                             </div>
 
@@ -7051,40 +6979,11 @@ export default function App() {
 
                   <label className="block text-sm font-semibold text-gray-700 mb-2">{t.step3.phone}</label>
 
-                  <div className="relative">
-
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-
-                    <input type="tel" name="clienteTelefono" value={datosCliente.clienteTelefono} onChange={handleClienteChange} className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-10 pr-4 py-3 outline-none focus:ring-2 focus:ring-blue-900" />
-
-                  </div>
-
-                </div>
-
-                <div>
-
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? '🛬 Fecha de Llegada a Los Cabos *' : '🛬 Arrival Date in Los Cabos *'}</label>
-
-                  <input
-                    type="date"
-                    name="fechaLlegadaEstancia"
-                    value={datosCliente.fechaLlegadaEstancia || carrito.find(i => i.config?.fechaLlegada)?.config?.fechaLlegada || ''}
-                    onChange={handleClienteChange}
-                    className="w-full bg-blue-50/50 border border-blue-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-900 font-semibold text-gray-800"
-                  />
-
-                </div>
-
-                <div>
-
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">{lang === 'es' ? '🛫 Fecha de Salida de Los Cabos *' : '🛫 Departure Date from Los Cabos *'}</label>
-
-                  <input
-                    type="date"
-                    name="fechaSalidaEstancia"
-                    value={datosCliente.fechaSalidaEstancia || carrito.find(i => i.config?.fechaSalida)?.config?.fechaSalida || ''}
-                    onChange={handleClienteChange}
-                    className="w-full bg-orange-50/50 border border-orange-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-orange-500 font-semibold text-gray-800"
+                  <PhoneInputWithCountry
+                    value={datosCliente.clienteTelefono}
+                    onChange={(val) => setDatosCliente(prev => ({ ...prev, clienteTelefono: val }))}
+                    lang={lang}
+                    theme="light"
                   />
 
                 </div>
