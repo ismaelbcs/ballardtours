@@ -176,6 +176,35 @@ export default function PoliticasCancelacion() {
         </ul>
 
         <h2 className="text-2xl font-bold text-blue-800 mt-10 mb-4 border-b pb-2">
+          Política de Modificaciones y Confirmación de Horarios (Traslados, Cenas, Golf y Nightlife)
+        </h2>
+        <p className="mb-4 leading-relaxed text-gray-700">
+          Para todos los <strong>servicios de traslados, cenas, golf y nightlife</strong> se integra la siguiente política de modificaciones y confirmación de horarios:
+        </p>
+        <p className="mb-4 leading-relaxed text-gray-700">
+          Cualquier modificación en el horario originalmente reservado deberá solicitarse con un mínimo de <strong>72 horas de anticipación</strong>, de acuerdo con nuestras políticas de reservación.
+        </p>
+        <p className="mb-4 leading-relaxed text-gray-700">
+          Sin embargo, entendemos que durante su estancia los planes pueden cambiar, por lo que ofrecemos cierta flexibilidad para confirmar el horario de regreso.
+        </p>
+        <p className="mb-4 leading-relaxed text-gray-700">
+          En los servicios que tengan un horario de regreso pendiente por definir, solicitamos que el cliente confirme la hora definitiva con al menos <strong>2 horas de anticipación</strong> respecto al horario de recogida deseado.
+        </p>
+        <p className="mb-4 leading-relaxed text-gray-700">
+          Una vez confirmada la hora de regreso, esta quedará establecida como horario oficial de recogida y comenzará a aplicarse nuestra política de tiempos de espera.
+        </p>
+
+        <div className="bg-blue-50 border-l-4 border-blue-800 p-6 my-6 rounded-r-lg shadow-sm">
+          <h3 className="font-bold text-blue-900 mb-3">Importante:</h3>
+          <ul className="list-disc ml-6 space-y-2 text-gray-800">
+            <li>Una vez confirmada la hora de recogida, no se aceptarán modificaciones de último momento que impliquen retrasar nuevamente el servicio.</li>
+            <li>Si el cliente confirma una hora y posteriormente solicita cambiarla cuando falte menos de 2 horas, la solicitud estará sujeta a disponibilidad y no estará garantizada.</li>
+            <li>El tiempo de tolerancia comenzará a contar a partir de la última hora de recogida confirmada y aceptada por Ballard Tour Services.</li>
+            <li>No tenemos inconveniente en realizar servicios que finalicen durante la madrugada, incluso a la 1:00 o 2:00 a. m., siempre que el horario haya sido coordinado previamente y se respeten las condiciones establecidas.</li>
+          </ul>
+        </div>
+
+        <h2 className="text-2xl font-bold text-blue-800 mt-10 mb-4 border-b pb-2">
           Proceso de Reembolsos
         </h2>
         <p className="mb-4 leading-relaxed">
