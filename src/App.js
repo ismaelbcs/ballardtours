@@ -1614,6 +1614,27 @@ export default function App() {
 
   const [verCarrito, setVerCarrito] = useState(false);
 
+  const [upsellTab, setUpsellTab] = useState('tours');
+
+  const upsellScrollRef = useRef(null);
+
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const media = window.matchMedia('(min-width: 768px)');
+    const onChange = (e) => setIsDesktop(e.matches);
+    setIsDesktop(media.matches);
+    if (media.addEventListener) {
+      media.addEventListener('change', onChange);
+      return () => media.removeEventListener('change', onChange);
+    }
+    media.addListener(onChange);
+    return () => media.removeListener(onChange);
+  }, []);
+
   const [datosCliente, setDatosCliente] = useState({
 
     clienteNombre: '', clienteApellidos: '', clienteTelefono: '', clienteEmail: '',
@@ -3175,186 +3196,385 @@ export default function App() {
   const DrawerCombo = () => {
     if (!verCarrito) return null;
 
+    const specialTransfers = [
+      { id: 'cenas', title: { es: 'Cenas y Restaurantes', en: 'Dinner Transfers' }, price: '120', img: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=500' },
+      { id: 'nightlife', title: { es: 'Nightlife', en: 'Nightlife' }, price: '200', img: 'https://images.unsplash.com/photo-1566737236500-c8ac43014a67?q=80&w=500' },
+      { id: 'hotel', title: { es: 'Hotel a Hotel', en: 'Hotel to Hotel' }, price: '50', img: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?q=80&w=500' },
+      { id: 'golf', title: { es: 'Campos de Golf', en: 'Golf Transfers' }, price: '60', img: 'https://images.unsplash.com/photo-1587174486073-ae5e5cff23aa?q=80&w=500' }
+    ];
+
+    const scrollUpsell = (dir) => {
+      if (upsellScrollRef.current) {
+        upsellScrollRef.current.scrollBy({ left: dir * 220, behavior: 'smooth' });
+      }
+    };
+
+    const getItemIcon = (item) => {
+      if (item.tipoEspecial) return <Car size={18} className="text-blue-700" />;
+      if (item.servicio === 'tours') return <Palmtree size={18} className="text-emerald-700" />;
+      return <PlaneLanding size={18} className="text-blue-900" />;
+    };
+
     return (
-      <Drawer.Root open={verCarrito} onOpenChange={setVerCarrito}>
+      <Drawer.Root open={verCarrito} onOpenChange={setVerCarrito} direction={isDesktop ? 'right' : 'bottom'}>
         <Drawer.Portal>
-          <Drawer.Overlay className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100]" />
-          {/* 👇 FIX: overflow-hidden agregado aquí para cortar las imágenes que se salen 👇 */}
-          <Drawer.Content className="bg-gray-50 flex flex-col rounded-t-[2rem] mt-24 h-[85vh] fixed bottom-0 left-0 right-0 z-[101] max-w-md mx-auto shadow-2xl outline-none overflow-hidden">
-            {/* Manija de arrastre (Drag handle) */}
-            <div className="p-4 bg-white rounded-t-[2rem] flex justify-center border-b border-gray-100 shrink-0">
-              <div className="w-12 h-1.5 bg-gray-300 rounded-full" />
+          <Drawer.Overlay className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[100]" />
+          <Drawer.Content
+            className={
+              isDesktop
+                ? 'bg-white flex flex-col fixed top-0 right-0 bottom-0 z-[101] w-full max-w-[460px] lg:max-w-[500px] h-full rounded-l-3xl shadow-2xl outline-none overflow-hidden border-l border-gray-100'
+                : 'bg-white flex flex-col rounded-t-[1.75rem] mt-16 h-[88dvh] fixed bottom-0 left-0 right-0 z-[101] w-full max-w-lg mx-auto shadow-2xl outline-none overflow-hidden'
+            }
+          >
+            {/* Manija de arrastre solo en móvil */}
+            {!isDesktop && (
+              <div className="pt-3 pb-1 bg-white rounded-t-[1.75rem] flex justify-center shrink-0">
+                <div className="w-11 h-1.5 bg-gray-300 rounded-full" />
+              </div>
+            )}
+
+            {/* Header del carrito */}
+            <div className="flex items-center justify-between px-5 sm:px-6 py-4 bg-white border-b border-gray-100 shrink-0">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-blue-900">
+                  <ShoppingBag size={20} />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-gray-900 leading-none">
+                      {t.cart.title}
+                    </h2>
+                    {carrito.length > 0 && (
+                      <span className="text-[11px] font-bold bg-blue-900 text-white px-2 py-0.5 rounded-full">
+                        {carrito.length} {carrito.length === 1 ? (lang === 'es' ? 'servicio' : 'item') : (lang === 'es' ? 'servicios' : 'items')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                {carrito.length > 1 && (
+                  <button
+                    onClick={() => {
+                      setCarrito([]);
+                      if (paso > 2) setPaso(1);
+                    }}
+                    className="text-xs font-semibold text-gray-400 hover:text-red-600 px-2.5 py-1.5 rounded-lg hover:bg-red-50 transition-colors"
+                  >
+                    {lang === 'es' ? 'Vaciar' : 'Clear'}
+                  </button>
+                )}
+                <button
+                  onClick={() => setVerCarrito(false)}
+                  aria-label={lang === 'es' ? 'Cerrar carrito' : 'Close cart'}
+                  className="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+                >
+                  <X size={20} />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center justify-between px-6 py-4 bg-white shrink-0">
-              <h2 className="text-xl font-extrabold text-gray-900 flex items-center gap-2">
-                <ShoppingBag className="text-blue-900" size={24} />
-                {t.cart.title}
-              </h2>
-            </div>
-
-            {/* 👇 FIX: overflow-x-hidden agregado aquí también por seguridad 👇 */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 bg-white">
+            {/* Cuerpo scrollable */}
+            <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 sm:px-6 py-5 bg-gray-50/70 custom-scrollbar">
               {carrito.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center opacity-50">
-                  <ShoppingCart size={64} className="text-gray-300 mb-4" />
-                  <p className="text-gray-500 font-medium">{t.cart.empty}</p>
-                  <button onClick={() => setVerCarrito(false)} className="mt-6 px-6 py-2 bg-blue-100 text-blue-900 font-bold rounded-xl hover:bg-blue-200 transition-colors">
+                <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                  <div className="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+                    <ShoppingCart size={36} className="text-gray-400" />
+                  </div>
+                  <p className="text-gray-600 font-semibold max-w-[240px]">{t.cart.empty}</p>
+                  <button
+                    onClick={() => setVerCarrito(false)}
+                    className="mt-6 px-6 py-3 bg-blue-900 text-white font-bold rounded-xl hover:bg-blue-800 shadow-md transition-all active:scale-95"
+                  >
                     {t.cart.build}
                   </button>
                 </div>
               ) : (
                 <>
-                  {/* 🛒 LISTA DE COMPRAS ACTUAL */}
-                  <div className="space-y-4">
-                    {carrito.map((item) => (
-                      <div key={item.id} className="bg-gray-50 p-4 rounded-2xl shadow-sm border border-gray-100 flex gap-4 group relative overflow-hidden">
-                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-900"></div>
-                        <div className="flex-1">
-                          <h4 className="font-bold text-gray-900 leading-tight pr-8">{item.titulo}</h4>
-                          <p className="text-xs text-gray-500 mt-1">{item.subtitulo}</p>
-                          {(item.config?.carSeat > 0 || item.config?.babySeat > 0 || item.config?.boosterSeat > 0 || item.config?.shoppingStop || item.config?.paradaCompras || item.config?.rosas || item.config?.vino || item.config?.vinoEspumoso) && (
-                            <div className="flex flex-wrap gap-1 mt-2">
-                              {item.config?.carSeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.carSeat}x Car Seat</span>}
-                              {item.config?.babySeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.babySeat}x Baby Seat</span>}
-                              {item.config?.boosterSeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.boosterSeat}x Booster Seat</span>}
-                              {(item.config?.shoppingStop || item.config?.paradaCompras) && <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">+ Shopping Stop (+$30 USD)</span>}
-                              {item.config?.rosas && <span className="text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-full">+ 🌹 Rosas</span>}
-                              {item.config?.vino && <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">+ 🍷 Vino</span>}
-                              {item.config?.vinoEspumoso && <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">+ 🥂 Vino Espumoso</span>}
+                  {/* 🛒 LISTA DE SERVICIOS EN EL COMBO */}
+                  <div className="space-y-3">
+                    {carrito.map((item) => {
+                      const hasDiscount = item.precioBase && item.precioBase > item.precio;
+                      const fechaLabel = item.config?.fechaLlegada
+                        ? (item.config?.fechaSalida ? `${item.config.fechaLlegada} → ${item.config.fechaSalida}` : item.config.fechaLlegada)
+                        : null;
+                      const paxCount = !item.tipoEspecial && item.config?.pasajeros ? item.config.pasajeros : null;
+
+                      return (
+                        <div
+                          key={item.id}
+                          className="bg-white p-4 rounded-2xl shadow-sm border border-gray-200/80 hover:border-blue-200 transition-colors relative overflow-hidden"
+                        >
+                          <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-900" />
+                          <div className="flex items-start gap-3 pl-1">
+                            <div className="w-9 h-9 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-center shrink-0 mt-0.5">
+                              {getItemIcon(item)}
                             </div>
-                          )}
-                          <div className="mt-3 flex items-center justify-between">
-                            <p className="font-extrabold text-blue-900">${item.precio.toFixed(2)}</p>
+
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-start justify-between gap-2">
+                                <h4 className="font-bold text-gray-900 text-sm sm:text-base leading-snug">
+                                  {item.titulo}
+                                </h4>
+                                <button
+                                  onClick={() => eliminarDelCombo(item.id)}
+                                  aria-label={t.cart.remove}
+                                  title={t.cart.remove}
+                                  className="p-1.5 -mt-1 -mr-1 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              </div>
+
+                              <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{item.subtitulo}</p>
+
+                              {/* Metadatos útiles (fecha / pasajeros) */}
+                              {(fechaLabel || paxCount) && (
+                                <div className="flex flex-wrap items-center gap-2 mt-2 text-[11px] text-gray-600">
+                                  {fechaLabel && (
+                                    <span className="inline-flex items-center gap-1 bg-gray-100 px-2 py-0.5 rounded-md font-medium">
+                                      <Calendar size={11} className="text-blue-800" />
+                                      {fechaLabel}
+                                    </span>
+                                  )}
+                                  {paxCount && (
+                                    <span className="inline-flex items-center gap-1 bg-gray-100 px-2 py-0.5 rounded-md font-medium">
+                                      <Users size={11} className="text-blue-800" />
+                                      {paxCount} pax
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+
+                              {/* Extras seleccionados */}
+                              {(item.config?.carSeat > 0 || item.config?.babySeat > 0 || item.config?.boosterSeat > 0 || item.config?.shoppingStop || item.config?.paradaCompras || item.config?.rosas || item.config?.vino || item.config?.vinoEspumoso) && (
+                                <div className="flex flex-wrap gap-1 mt-2">
+                                  {item.config?.carSeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.carSeat}x Car Seat</span>}
+                                  {item.config?.babySeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.babySeat}x Baby Seat</span>}
+                                  {item.config?.boosterSeat > 0 && <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">+ {item.config.boosterSeat}x Booster Seat</span>}
+                                  {(item.config?.shoppingStop || item.config?.paradaCompras) && <span className="text-[10px] font-semibold text-blue-600 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-full">+ Shopping Stop (+$30)</span>}
+                                  {item.config?.rosas && <span className="text-[10px] font-bold text-pink-700 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-full">+ 🌹 Rosas</span>}
+                                  {item.config?.vino && <span className="text-[10px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-full">+ 🍷 Vino</span>}
+                                  {item.config?.vinoEspumoso && <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">+ 🥂 Vino Espumoso</span>}
+                                </div>
+                              )}
+
+                              {/* Precio del servicio */}
+                              <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-baseline justify-between">
+                                <span className="text-[11px] font-medium text-gray-400">
+                                  {lang === 'es' ? 'Subtotal servicio' : 'Item subtotal'}
+                                </span>
+                                <div className="flex items-baseline gap-2">
+                                  {hasDiscount && (
+                                    <span className="text-xs text-gray-400 line-through">
+                                      ${Number(item.precioBase).toFixed(2)}
+                                    </span>
+                                  )}
+                                  <span className="font-extrabold text-base text-blue-900">
+                                    ${Number(item.precio).toFixed(2)} <span className="text-[10px] font-semibold text-gray-400">USD</span>
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
                           </div>
                         </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* ✨ SECCIÓN COMPACTA DE CROSS-SELLING CON TABS (TOURS / TRANSPORTE ESPECIAL) */}
+                  <div className="mt-6 pt-5 border-t border-gray-200/80">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <h4 className="text-sm font-extrabold text-gray-900 flex items-center gap-1.5">
+                        <Palmtree className="text-blue-600" size={16} />
+                        {lang === 'es' ? 'Completa tu experiencia' : 'Enhance your trip'}
+                      </h4>
+
+                      {/* Botones de scroll en PC */}
+                      <div className="hidden sm:flex items-center gap-1">
                         <button
-                          onClick={() => eliminarDelCombo(item.id)}
-                          className="absolute top-2 right-2 p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          type="button"
+                          onClick={() => scrollUpsell(-1)}
+                          aria-label="Scroll left"
+                          className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-100 transition-colors"
                         >
-                          <Trash2 size={16} />
+                          <ChevronLeft size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => scrollUpsell(1)}
+                          aria-label="Scroll right"
+                          className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-100 transition-colors"
+                        >
+                          <ChevronRight size={15} />
                         </button>
                       </div>
-                    ))}
-                  </div>
-
-                  {/* 👇 SECCIÓN DE CROSS-SELLING (TOURS) 👇 */}
-                  <div className="mt-8 mb-2 pt-6 border-t border-gray-100">
-                    <h4 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
-                      <Palmtree className="text-blue-600" size={18} />
-                      {lang === 'es' ? 'Completa tu experiencia' : 'Enhance your trip'}
-                    </h4>
-
-                    {/* Carrusel horizontal miniatura */}
-                    <div
-                      className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-4 -mx-6 px-6 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']"
-                      onWheel={(e) => {
-                        if (e.deltaY !== 0) {
-                          e.currentTarget.scrollLeft += e.deltaY;
-                        }
-                      }}
-                    >
-                      {tours.filter(tr => tr.activo).map((tr) => (
-                        <div
-                          key={tr.id}
-                          onClick={() => {
-                            setVerCarrito(false);
-                            setServicioSeleccionado('tours');
-                            setSubCategoria('');
-                            setReserva(prev => ({
-                              ...prev,
-                              tourId: tr.id,
-                              pasajeros: Math.max(prev.pasajeros || 1, tr.minPax),
-                              shoppingStop: false
-                            }));
-                            setImagenTourDestacada(tr.imagenUrl || tr.imageUrl);
-                            setPaso(2);
-                            window.scrollTo(0, 0);
-                          }}
-                          className="snap-center shrink-0 w-[140px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden cursor-pointer group hover:border-blue-400 transition-all"
-                        >
-                          <div className="h-20 relative overflow-hidden">
-                            <img src={tr.imagenUrl || tr.imageUrl} alt={tr.nombre[lang]} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="Private Cabo Airport Shuttle Service" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/20 to-transparent flex items-end p-2">
-                              <span className="text-white text-[11px] font-bold leading-tight line-clamp-2 drop-shadow-md">{tr.nombre[lang]}</span>
-                            </div>
-                          </div>
-                          <div className="p-2.5 flex justify-between items-center bg-gray-50 group-hover:bg-blue-50 transition-colors">
-                            <span className="text-[10px] font-black text-blue-900 flex items-center gap-1 uppercase tracking-wider">
-                              <Plus size={12} strokeWidth={3} /> {lang === 'es' ? 'Añadir' : 'Add'}
-                            </span>
-                            <span className="text-xs font-black text-gray-900">${tr.precioPx}</span>
-                          </div>
-                        </div>
-                      ))}
                     </div>
-                  </div>
 
-                  {/* 👇 SECCIÓN DE SERVICIOS ESPECIALES 👇 */}
-                  <div className="mt-2 mb-2 pt-6 border-t border-gray-100">
-                    <h4 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
-                      <Car className="text-blue-600" size={18} />
-                      {lang === 'es' ? 'Transporte Especial' : 'Special Transfers'}
-                    </h4>
+                    {/* Selector de pestaña Tours / Transporte Especial */}
+                    <div className="grid grid-cols-2 p-1 bg-gray-200/70 rounded-xl mb-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUpsellTab('tours');
+                          if (upsellScrollRef.current) upsellScrollRef.current.scrollLeft = 0;
+                        }}
+                        className={`py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                          upsellTab === 'tours'
+                            ? 'bg-white text-blue-900 shadow-sm'
+                            : 'text-gray-600 hover:text-gray-900'
+                        }`}
+                      >
+                        <Palmtree size={13} />
+                        {lang === 'es' ? 'Tours' : 'Tours'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUpsellTab('special');
+                          if (upsellScrollRef.current) upsellScrollRef.current.scrollLeft = 0;
+                        }}
+                        className={`py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                          upsellTab === 'special'
+                            ? 'bg-white text-blue-900 shadow-sm'
+                            : 'text-gray-600 hover:text-gray-900'
+                        }`}
+                      >
+                        <Car size={13} />
+                        {lang === 'es' ? 'Transporte Especial' : 'Special Transfers'}
+                      </button>
+                    </div>
 
+                    {/* Carrusel horizontal limpio */}
                     <div
-                      className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-4 -mx-6 px-6 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']"
+                      ref={upsellScrollRef}
+                      className="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-5 sm:-mx-6 px-5 sm:px-6 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:'none'] [scrollbar-width:'none']"
                       onWheel={(e) => {
                         if (e.deltaY !== 0) {
                           e.currentTarget.scrollLeft += e.deltaY;
                         }
                       }}
                     >
-                      {[
-                        { id: 'cenas', title: { es: 'Cenas y Restaurantes', en: 'Dinner Transfers' }, price: '120', img: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=500' },
-                        { id: 'nightlife', title: { es: 'Nightlife', en: 'Nightlife' }, price: '200', img: 'https://images.unsplash.com/photo-1566737236500-c8ac43014a67?q=80&w=500' },
-                        { id: 'hotel', title: { es: 'Hotel a Hotel', en: 'Hotel to Hotel' }, price: '50', img: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?q=80&w=500' },
-                        { id: 'golf', title: { es: 'Campos de Golf', en: 'Golf Transfers' }, price: '60', img: 'https://images.unsplash.com/photo-1587174486073-ae5e5cff23aa?q=80&w=500' }
-                      ].map((sp) => (
-                        <div
-                          key={sp.id}
-                          onClick={() => {
-                            setVerCarrito(false);
-                            setServicioSeleccionado('tours');
-                            setSubCategoria('especiales');
-                            setVistaEspecial(sp.id);
-                            setPaso(2);
-                            window.scrollTo(0, 0);
-                          }}
-                          className="snap-center shrink-0 w-[140px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden cursor-pointer group hover:border-blue-400 transition-all"
-                        >
-                          <div className="h-20 relative overflow-hidden">
-                            <img src={sp.img} alt={sp.title[lang]} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" alt="Private Cabo Airport Shuttle Service" />
-                            <div className="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/20 to-transparent flex items-end p-2">
-                              <span className="text-white text-[11px] font-bold leading-tight line-clamp-2 drop-shadow-md">{sp.title[lang]}</span>
+                      {upsellTab === 'tours'
+                        ? tours.filter(tr => tr.activo).map((tr) => (
+                            <div
+                              key={tr.id}
+                              onClick={() => {
+                                setVerCarrito(false);
+                                setServicioSeleccionado('tours');
+                                setSubCategoria('');
+                                setReserva(prev => ({
+                                  ...prev,
+                                  tourId: tr.id,
+                                  pasajeros: Math.max(prev.pasajeros || 1, tr.minPax),
+                                  shoppingStop: false
+                                }));
+                                setImagenTourDestacada(tr.imagenUrl || tr.imageUrl);
+                                setPaso(2);
+                                window.scrollTo(0, 0);
+                              }}
+                              className="snap-start shrink-0 w-[160px] sm:w-[172px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden cursor-pointer group hover:border-blue-400 hover:shadow-md transition-all"
+                            >
+                              <div className="h-24 relative overflow-hidden">
+                                <img
+                                  src={tr.imagenUrl || tr.imageUrl}
+                                  alt={tr.nombre[lang]}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/20 to-transparent flex items-end p-2.5">
+                                  <span className="text-white text-xs font-bold leading-tight line-clamp-2 drop-shadow-md">
+                                    {tr.nombre[lang]}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="px-3 py-2.5 flex justify-between items-center bg-white group-hover:bg-blue-50/70 transition-colors">
+                                <span className="text-[11px] font-extrabold text-blue-900 flex items-center gap-1 uppercase tracking-wide">
+                                  <Plus size={12} strokeWidth={3} /> {lang === 'es' ? 'Añadir' : 'Add'}
+                                </span>
+                                <span className="text-xs font-black text-gray-900">${tr.precioPx}</span>
+                              </div>
                             </div>
-                          </div>
-                          <div className="p-2.5 flex justify-between items-center bg-gray-50 group-hover:bg-blue-50 transition-colors">
-                            <span className="text-[10px] font-black text-blue-900 flex items-center gap-1 uppercase tracking-wider">
-                              <Plus size={12} strokeWidth={3} /> {lang === 'es' ? 'Añadir' : 'Add'}
-                            </span>
-                            <span className="text-xs font-black text-gray-900">${sp.price}+</span>
-                          </div>
-                        </div>
-                      ))}
+                          ))
+                        : specialTransfers.map((sp) => (
+                            <div
+                              key={sp.id}
+                              onClick={() => {
+                                setVerCarrito(false);
+                                setServicioSeleccionado('tours');
+                                setSubCategoria('especiales');
+                                setVistaEspecial(sp.id);
+                                setPaso(2);
+                                window.scrollTo(0, 0);
+                              }}
+                              className="snap-start shrink-0 w-[160px] sm:w-[172px] bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden cursor-pointer group hover:border-blue-400 hover:shadow-md transition-all"
+                            >
+                              <div className="h-24 relative overflow-hidden">
+                                <img
+                                  src={sp.img}
+                                  alt={sp.title[lang]}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-gray-900/90 via-gray-900/20 to-transparent flex items-end p-2.5">
+                                  <span className="text-white text-xs font-bold leading-tight line-clamp-2 drop-shadow-md">
+                                    {sp.title[lang]}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="px-3 py-2.5 flex justify-between items-center bg-white group-hover:bg-blue-50/70 transition-colors">
+                                <span className="text-[11px] font-extrabold text-blue-900 flex items-center gap-1 uppercase tracking-wide">
+                                  <Plus size={12} strokeWidth={3} /> {lang === 'es' ? 'Añadir' : 'Add'}
+                                </span>
+                                <span className="text-xs font-black text-gray-900">${sp.price}+</span>
+                              </div>
+                            </div>
+                          ))}
                     </div>
                   </div>
                 </>
               )}
             </div>
 
+            {/* Footer fijo con resumen y botones */}
             {carrito.length > 0 && (
-              <div className="border-t border-gray-100 p-6 bg-white shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.05)] shrink-0">
-                <div className="flex justify-between items-end mb-4">
-                  <p className="text-gray-500 font-semibold">{t.cart.total}</p>
-                  <div className="text-right">
-                    <p className="text-3xl font-extrabold text-gray-900">${carritoTotal.toFixed(2)}</p>
-                    <p className="text-[10px] text-gray-400">USD, impuestos incluidos</p>
+              <div className="border-t border-gray-200/80 px-5 sm:px-6 py-4 bg-white shadow-[0_-8px_20px_-6px_rgba(0,0,0,0.06)] shrink-0">
+                {carritoDescuento > 0 && (
+                  <div className="space-y-1 mb-3 pb-3 border-b border-gray-100 text-xs">
+                    <div className="flex justify-between text-gray-500">
+                      <span>Subtotal</span>
+                      <span className="font-semibold">${carritoSubtotal.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-emerald-700 font-bold">
+                      <span>{discountLabel || (lang === 'es' ? 'Descuento' : 'Discount')}</span>
+                      <span>-${carritoDescuento.toFixed(2)}</span>
+                    </div>
                   </div>
+                )}
+
+                <div className="flex justify-between items-center mb-3.5">
+                  <div>
+                    <p className="text-sm font-bold text-gray-700">{t.cart.total}</p>
+                    <p className="text-[11px] text-gray-400">
+                      {lang === 'es' ? 'USD · Impuestos incluidos' : 'USD · Taxes included'}
+                    </p>
+                  </div>
+                  <p className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
+                    ${carritoTotal.toFixed(2)}
+                  </p>
                 </div>
-                <div className="flex flex-col gap-3">
-                  <button onClick={procederAlPago} className="w-full py-4 bg-blue-900 hover:bg-blue-800 text-white rounded-xl font-bold shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-transform">
+
+                <div className="flex flex-col gap-2">
+                  <button
+                    onClick={procederAlPago}
+                    className="w-full py-3.5 bg-blue-900 hover:bg-blue-800 text-white rounded-xl font-bold shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+                  >
                     {t.cart.checkout} <ChevronRight size={20} />
+                  </button>
+                  <button
+                    onClick={() => setVerCarrito(false)}
+                    className="w-full py-2.5 text-xs font-bold text-gray-600 hover:text-blue-900 hover:bg-gray-100 rounded-xl transition-colors"
+                  >
+                    {t.cart.continue_shopping}
                   </button>
                 </div>
               </div>
@@ -8009,7 +8229,7 @@ export default function App() {
 
         {/* AÑADE ESTA LÍNEA AQUÍ */}
 
-        <Toaster position="bottom-center" richColors />
+        <Toaster position="top-center" richColors />
 
         <div className="min-h-screen bg-gray-50 font-sans text-gray-900 pb-20 selection:bg-blue-200 selection:text-blue-900">
 
