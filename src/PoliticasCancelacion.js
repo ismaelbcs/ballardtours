@@ -166,13 +166,46 @@ export default function PoliticasCancelacion() {
         </ul>
 
         <h2 className="text-2xl font-bold text-blue-800 mt-10 mb-4 border-b pb-2">
-          Llegadas Tardías
+          Política de Tiempos de Espera, Tolerancia y Cargos por Demora
         </h2>
-        <ul className="list-disc ml-6 space-y-2 text-gray-700">
-          <li><strong>Hasta 15 minutos:</strong> Sin cargo.</li>
-          <li><strong>15 a 30 minutos:</strong> Cargo por espera.</li>
-          <li><strong>30 a 60 minutos:</strong> Cargo por hora de espera.</li>
-          <li><strong>Más de 60 minutos sin comunicación:</strong> Considerado como No Show.</li>
+        <p className="mb-4 leading-relaxed text-gray-700">
+          Para garantizar la puntualidad y disponibilidad de nuestras unidades, todos los servicios están sujetos a los siguientes tiempos de espera:
+        </p>
+
+        <h3 className="text-lg font-bold text-gray-900 mt-6 mb-2">
+          1. Servicios con horario de recogida programado
+        </h3>
+        <p className="mb-3 leading-relaxed text-gray-700">
+          Una vez llegada la hora de recogida confirmada por el cliente, se otorgarán <strong>10 minutos de tolerancia sin costo adicional</strong>.
+        </p>
+        <p className="mb-3 leading-relaxed text-gray-700">
+          Si transcurridos los 10 minutos el cliente o la persona responsable del grupo solicita más tiempo de espera, se aplicará un cargo adicional de <strong>$15 USD por cada bloque de 10 minutos adicionales</strong>.
+        </p>
+        <p className="mb-2 leading-relaxed text-gray-700">
+          La extensión de espera estará sujeta a la disponibilidad del operador y deberá cumplir con las siguientes condiciones:
+        </p>
+        <ul className="list-disc ml-6 space-y-1.5 text-gray-700 mb-4">
+          <li>El cliente o la persona encargada deberá mantener comunicación directa con nuestro equipo o con el chofer.</li>
+          <li>El cargo adicional deberá liquidarse en el momento, directamente con el chofer, mediante efectivo o tarjeta bancaria (la unidad cuenta con terminal de pago).</li>
+          <li>Una vez confirmado el pago, el operador podrá continuar esperando, siempre que su disponibilidad lo permita.</li>
+        </ul>
+
+        <h3 className="text-lg font-bold text-gray-900 mt-6 mb-2">
+          2. Falta de comunicación o pago
+        </h3>
+        <p className="mb-3 leading-relaxed text-gray-700">
+          Si transcurridos los 10 minutos de tolerancia no recibimos respuesta del cliente o de la persona responsable, o si no se realiza el pago correspondiente por la extensión de espera, el operador estará autorizado a retirarse de la ubicación.
+        </p>
+        <p className="mb-4 leading-relaxed text-red-700 font-medium">
+          En este caso, el servicio se considerará como <strong>No Show (no presentación)</strong>, por lo que no procederá ningún reembolso.
+        </p>
+
+        <h3 className="text-lg font-bold text-gray-900 mt-6 mb-2">
+          3. Extensiones de tiempo
+        </h3>
+        <ul className="list-disc ml-6 space-y-1.5 text-gray-700 mb-6">
+          <li>El cobro por tiempo adicional no garantiza una espera ilimitada. Cualquier extensión estará sujeta a la disponibilidad del operador y a la programación de los siguientes servicios.</li>
+          <li>Los cargos por demora se aplican por cada bloque de 10 minutos adicionales y no son acumulables como crédito para otros servicios.</li>
         </ul>
 
         <h2 className="text-2xl font-bold text-blue-800 mt-10 mb-4 border-b pb-2">
