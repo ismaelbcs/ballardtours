@@ -8326,6 +8326,7 @@ export default function App() {
               {/* 🚐 URL 2: TRANSPORTE (tudominio.com/transportation) */}
 
               <Route path="/transportation" element={<TransportationPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} />} />
+              <Route path="/transportacion" element={<TransportationPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} />} />
 
 
 
@@ -12211,10 +12212,13 @@ export default function App() {
               } /> {/* AQUÍ TERMINA TU ÚLTIMA RUTA VÁLIDA */}
 
               <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
+              <Route path="/terminos-y-condiciones" element={<TermsAndConditions />} />
 
               <Route path="/privacy-policy" element={<PrivacyPolicyPage lang={lang} />} />
+              <Route path="/politica-de-privacidad" element={<PrivacyPolicyPage lang={lang} />} />
 
               <Route path="/faqs" element={<FaqsPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} />} />
+              <Route path="/preguntas-frecuentes" element={<FaqsPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} />} />
 
               <Route path="/transportation/luxury-suv-service" element={<LuxurySuvPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} setReserva={setReserva} />} />
 
@@ -12233,26 +12237,26 @@ export default function App() {
               <Route path="/transportation/nightlife-private-driver" element={<NightlifeTransfersPage lang={lang} setServicioSeleccionado={setServicioSeleccionado} setPaso={setPaso} setReserva={setReserva} />} />
 
               <Route path="/about-us" element={<AboutUs lang={lang} />} />
+              <Route path="/nosotros" element={<AboutUs lang={lang} />} />
 
-
-
-              <Route path="/politicas-de-cancelacion" element={<PoliticasCancelacion />} />
-
-
+              <Route path="/politicas-de-cancelacion" element={<PoliticasCancelacion lang={lang} />} />
+              <Route path="/cancellation-policy" element={<PoliticasCancelacion lang={lang} />} />
 
               <Route path="/contact" element={<Contact />} />
+              <Route path="/contacto" element={<Contact />} />
 
               {/* 👇 AGREGAR ESTA LÍNEA 👇 */}
 
               <Route path="/flotas" element={<Fleet lang={lang} />} />
-
-
+              <Route path="/fleet" element={<Fleet lang={lang} />} />
 
               <Route path="/tours" element={<ToursPage lang={lang} />} />
 
               {/* RUTAS DE YATES PRIVADOS Y ALIAS SEO */}
               <Route path="/yachts" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
+              <Route path="/yates" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
               <Route path="/yachts/:slug" element={<YachtCharterPage lang={lang} />} />
+              <Route path="/yates/:slug" element={<YachtCharterPage lang={lang} />} />
               <Route path="/cabo-yacht-charters" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
               <Route path="/luxury-yacht-charter-cabo-san-lucas" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
               <Route path="/private-yacht-rental-los-cabos" element={<YachtCharterPage lang={lang} yachtSlug="capella" />} />
@@ -12281,6 +12285,7 @@ export default function App() {
               {/* RUTA DE DIRECTORIO HOTELES HUB (SEO) */}
 
               <Route path="/destinations" element={<DestinationsHub hoteles={allDestinationsRoutes} />} />
+              <Route path="/destinos" element={<DestinationsHub hoteles={allDestinationsRoutes} />} />
 
 
 
